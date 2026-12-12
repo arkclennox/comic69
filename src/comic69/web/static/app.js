@@ -4,6 +4,25 @@
 // ---------------- i18n ----------------
 const T = {
   id: {
+    "ai.ready": "Siap dipakai", "ai.needLogin": "Perlu login", "ai.notConnected": "Belum terhubung", "ai.connect": "Hubungkan", "ai.manage": "Atur",
+    "ai.otherWays": "Cara lain: model sendiri atau kunci API", "ai.chosenByYou": "Dipilih oleh Anda.",
+    "ai.d.custom": "Ollama, LM Studio, OpenRouter, Groq, DeepSeek, atau server lain yang mendukung format OpenAI.",
+    "ai.d.anthropic": "Kunci API Claude dari Anthropic. Bayar per pemakaian.", "ai.d.openai": "Kunci API OpenAI (GPT). Bayar per pemakaian.", "ai.d.gemini": "Kunci API Google Gemini. Ada kuota gratis.",
+    "cx.install": "Pasang di komputer ini", "cx.installed": "Sudah terpasang", "cx.install.d": "Klik Pasang otomatis. comic69 akan memasangnya untuk Anda (1–3 menit).",
+    "cx.installBtn": "Pasang otomatis", "cx.manual": "Cara manual", "cx.installing": "Sedang memasang, tunggu sebentar...",
+    "cx.needNode": "Alat ini butuh Node.js. Unduh dan pasang Node.js (tombol LTS), lalu kembali ke sini dan klik Pasang otomatis.",
+    "cx.login": "Masuk ke akun Anda", "cx.login.d": "Klik Buka jendela login. Sebuah jendela Terminal terbuka dan biasanya membuka browser untuk login. Ikuti sampai selesai, lalu kembali ke sini dan klik Periksa lagi.",
+    "cx.login.opencode": "Tidak wajib: OpenCode punya model gratis yang langsung bisa dipakai. Login hanya kalau ingin memakai akun lain (Claude, ChatGPT, GitHub Copilot, OpenRouter, dll.).",
+    "cx.login.free": "Bisa langsung dipakai dengan model gratis", "cx.loggedIn": "Sudah login", "cx.login.unknown": "Status login belum bisa dipastikan. Kalau ragu, klik Buka jendela login, atau langsung coba Tes koneksi di bawah.",
+    "cx.loginBtn": "Buka jendela login", "cx.loginOpened": "Jendela login dibuka. Ikuti petunjuknya, lalu klik Periksa lagi.",
+    "cx.key": "Masukkan kunci API", "cx.key.d": "Buat kunci di situs penyedianya, salin, lalu tempel di sini.", "cx.key.get": "Ambil kunci",
+    "cx.server": "Alamat server", "cx.model": "Pilih model", "cx.model.d": "Biarkan Bawaan kalau tidak yakin. Pilih dari daftar, atau ketik nama model sendiri.",
+    "cx.model.custom": "Pilih model yang tersedia di server Anda, atau ketik namanya.",
+    "cx.model.default": "Bawaan (disarankan)", "cx.model.type": "Ketik sendiri...", "cx.model.typePh": "nama model", "cx.model.save": "Simpan model", "cx.model.count": "model tersedia",
+    "cx.loadingModels": "Memuat daftar model...", "cx.firstSteps": "Selesaikan langkah di atas dulu, lalu daftar model muncul di sini.",
+    "cx.test": "Tes koneksi", "cx.test.d": "Kirim pesan pendek untuk memastikan AI ini benar-benar bisa dipakai.", "cx.testBtn": "Tes sekarang", "cx.testing": "Menunggu jawaban AI...",
+    "cx.test.ok": "Berhasil! AI menjawab", "cx.test.odd": "AI menjawab, tapi jawabannya tidak seperti yang diminta", "cx.test.fail": "Belum berhasil terhubung.", "cx.sec": "detik",
+    "cx.using": "AI ini sedang dipakai", "cx.useQ": "Pakai AI ini untuk naskah dan terjemahan?", "cx.use.d": "Bisa diganti kapan saja.", "cx.useBtn": "Pakai AI ini",
     "ai.title": "AI untuk teks (naskah, terjemahan, membaca teks di halaman)",
     "ai.default": "AI teks yang dipakai", "ai.plans": "Pakai langganan yang sudah Anda punya",
     "ai.plans.hint": "Tanpa kunci API. comic69 menjalankan alat ini di komputer Anda, jadi pemakaiannya masuk ke paket langganan Anda (Claude Pro/Max, ChatGPT, akun Google, dll.). Pasang alatnya dan login sekali, lalu klik Periksa lagi.",
@@ -22,7 +41,7 @@ const T = {
     "ai.now.on": "Sedang dipakai", "ai.now.off": "Belum ada AI yang terhubung", "ai.now.offd": "Pilih salah satu di bawah. Yang paling mudah: pakai langganan yang sudah Anda punya.",
     "ai.use": "Pakai ini", "ai.autoPicked": "Dipilih otomatis dari yang tersedia.", "ai.inuse": "Dipakai", "ai.auto": "Pilih otomatis", "ai.saveConn": "Simpan & pakai",
     "ai.d.claude-code": "Pakai paket Claude Pro / Max Anda lewat Claude Code.", "ai.d.codex": "Pakai paket ChatGPT Plus / Pro Anda lewat Codex CLI.",
-    "ai.d.gemini-cli": "Pakai akun Google / paket Gemini Anda lewat Gemini CLI.", "ai.d.opencode": "Pakai model apa pun yang sudah Anda hubungkan di OpenCode.",
+    "ai.d.gemini-cli": "Pakai akun Google / paket Gemini Anda lewat Gemini CLI.", "ai.d.opencode": "Gratis untuk mulai: ada model gratis tanpa login. Bisa juga memakai akun Claude, ChatGPT, Copilot, dll.",
     "ai.keys.d": "Bayar per pemakaian langsung ke penyedia AI. Kunci disimpan hanya di komputer ini.",
     "side.ai.on": "AI aktif", "side.ai.off": "AI belum terhubung", "side.ai.go": "Hubungkan →",
     "del.comic": "Hapus komik \"{x}\" beserta semua chapter dan gambarnya? File dipindah ke folder .trash di folder comic69, jadi masih bisa dikembalikan.",
@@ -99,6 +118,25 @@ const T = {
     "act.translate_images": "Menerjemahkan halaman", "act.publish": "Menerbitkan",
   },
   en: {
+    "ai.ready": "Ready", "ai.needLogin": "Needs sign-in", "ai.notConnected": "Not connected", "ai.connect": "Connect", "ai.manage": "Manage",
+    "ai.otherWays": "Other ways: your own model or an API key", "ai.chosenByYou": "Chosen by you.",
+    "ai.d.custom": "Ollama, LM Studio, OpenRouter, Groq, DeepSeek, or any OpenAI-compatible server.",
+    "ai.d.anthropic": "Claude API key from Anthropic. Pay per use.", "ai.d.openai": "OpenAI (GPT) API key. Pay per use.", "ai.d.gemini": "Google Gemini API key. Has a free tier.",
+    "cx.install": "Install on this computer", "cx.installed": "Installed", "cx.install.d": "Click Install automatically. comic69 installs it for you (1–3 minutes).",
+    "cx.installBtn": "Install automatically", "cx.manual": "Manual steps", "cx.installing": "Installing, please wait...",
+    "cx.needNode": "This tool needs Node.js. Download and install Node.js (the LTS button), then come back and click Install automatically.",
+    "cx.login": "Sign in to your account", "cx.login.d": "Click Open sign-in window. A Terminal window opens and usually opens your browser to sign in. Finish there, then come back and click Check again.",
+    "cx.login.opencode": "Optional: OpenCode has free models that work right away. Sign in only to use another account (Claude, ChatGPT, GitHub Copilot, OpenRouter, etc.).",
+    "cx.login.free": "Ready to use with free models", "cx.loggedIn": "Signed in", "cx.login.unknown": "Can't tell the sign-in status yet. If unsure, click Open sign-in window, or just try the connection test below.",
+    "cx.loginBtn": "Open sign-in window", "cx.loginOpened": "Sign-in window opened. Follow it, then click Check again.",
+    "cx.key": "Enter the API key", "cx.key.d": "Create a key on the provider's site, copy it, and paste it here.", "cx.key.get": "Get a key",
+    "cx.server": "Server address", "cx.model": "Choose a model", "cx.model.d": "Keep Default if unsure. Pick from the list, or type a model name.",
+    "cx.model.custom": "Pick a model your server offers, or type its name.",
+    "cx.model.default": "Default (recommended)", "cx.model.type": "Type my own...", "cx.model.typePh": "model name", "cx.model.save": "Save model", "cx.model.count": "models available",
+    "cx.loadingModels": "Loading models...", "cx.firstSteps": "Finish the steps above first; the model list appears here.",
+    "cx.test": "Test the connection", "cx.test.d": "Send a short message to make sure this AI really works.", "cx.testBtn": "Test now", "cx.testing": "Waiting for the AI...",
+    "cx.test.ok": "It works! The AI answered", "cx.test.odd": "The AI answered, but not as asked", "cx.test.fail": "Not connected yet.", "cx.sec": "seconds",
+    "cx.using": "This AI is in use", "cx.useQ": "Use this AI for scripts and translation?", "cx.use.d": "You can switch any time.", "cx.useBtn": "Use this AI",
     "ai.title": "AI for text (script, translation, reading text on pages)",
     "ai.default": "Text AI to use", "ai.plans": "Use a subscription you already have",
     "ai.plans.hint": "No API key. comic69 runs these tools on your computer, so usage counts against your own plan (Claude Pro/Max, ChatGPT, Google account, etc.). Install the tool and sign in once, then click Check again.",
@@ -117,7 +155,7 @@ const T = {
     "ai.now.on": "In use", "ai.now.off": "No AI connected yet", "ai.now.offd": "Pick one below. Easiest: use a subscription you already have.",
     "ai.use": "Use this", "ai.autoPicked": "Picked automatically from what is available.", "ai.inuse": "In use", "ai.auto": "Choose automatically", "ai.saveConn": "Save & use",
     "ai.d.claude-code": "Use your Claude Pro / Max plan through Claude Code.", "ai.d.codex": "Use your ChatGPT Plus / Pro plan through the Codex CLI.",
-    "ai.d.gemini-cli": "Use your Google account / Gemini plan through Gemini CLI.", "ai.d.opencode": "Use any model you already connected in OpenCode.",
+    "ai.d.gemini-cli": "Use your Google account / Gemini plan through Gemini CLI.", "ai.d.opencode": "Free to start: has free models with no sign-in. Can also use Claude, ChatGPT, Copilot accounts, etc.",
     "ai.keys.d": "Pay per use, directly to the AI provider. Keys stay on this computer only.",
     "side.ai.on": "AI connected", "side.ai.off": "No AI connected", "side.ai.go": "Connect →",
     "del.comic": "Delete comic \"{x}\" with all its chapters and images? Files move to the .trash folder inside your comic69 folder, so you can restore them.",
@@ -291,7 +329,7 @@ function friendlyError(msg) {
 function runJob(slug, num, action, params, onDone) {
   return api("POST", `projects/${slug}/chapters/${num}/run`, { action, params }).then(({ job }) => watchJob(job, onDone, `${t("act." + action)} · Ch ${num}`));
 }
-function watchJob(id, onDone, label) {
+function watchJob(id, onDone, label, onErr) {
   const box = el("div", { class: "job" });
   document.getElementById("jobs").append(box);
   const tick = async () => {
@@ -309,6 +347,7 @@ function watchJob(id, onDone, label) {
       (j.log || []).length && j.status !== "done" ? el("pre", {}, j.log.join("\n")) : null].filter(Boolean));
     if (j.status === "running") return setTimeout(tick, 1000);
     if (j.status === "done") { setTimeout(() => box.remove(), 4000); onDone && onDone(j.result); }
+    if (j.status === "error" && onErr) onErr(j.error);
   };
   tick();
 }
@@ -332,6 +371,7 @@ async function route() {
   window.scrollTo(0, 0);
   try {
     if (parts[0] === "settings") return await viewSettings();
+    if (parts[0] === "ai" && parts[1]) return await viewConnect(parts[1]);
     if (parts[0] === "ai") return await viewAI();
     if (parts[0] === "comics") return await viewComics();
     if (parts[0] === "p" && parts[2] === "c") return await viewChapter(parts[1], parts[3], parts[4] || "");
@@ -891,75 +931,49 @@ async function viewSettings() {
 // ---------------- connect AI ----------------
 const AGENT_COLOR = { "claude-code": "#E8A27C", codex: "#9fe3c0", "gemini-cli": "#8fb7ff", opencode: "#d9d9d9" };
 const AGENT_LETTER = { "claude-code": "C", codex: "X", "gemini-cli": "G", opencode: "O" };
+const AI_KIND = { "claude-code": "plan", codex: "plan", "gemini-cli": "plan", opencode: "plan", custom: "custom", anthropic: "key", openai: "key", gemini: "key" };
+const AI_LOOK = {
+  "claude-code": ["#E8A27C", "C"], codex: ["#9fe3c0", "X"], "gemini-cli": ["#8fb7ff", "G"], opencode: ["#d9d9d9", "O"],
+  custom: ["#b69cff", "M"], anthropic: ["#E8A27C", "A"], openai: ["#9fe3c0", "O"], gemini: ["#8fb7ff", "G"],
+};
+const KEY_URL = { anthropic: "https://console.anthropic.com/settings/keys", openai: "https://platform.openai.com/api-keys", gemini: "https://aistudio.google.com/apikey" };
+const avatar = (n) => el("span", { class: "avatar", style: `background:${AI_LOOK[n][0]}` }, AI_LOOK[n][1]);
+function aiReady(n, st) {
+  const x = st[n] || {};
+  if (AI_KIND[n] === "plan") return x.installed && x.signed_in !== false;
+  if (AI_KIND[n] === "key") return x.key;
+  return !!(x.url && x.model);
+}
 async function viewAI() {
+  const st = await api("GET", "ai/status");
   const S = await api("GET", "settings");
-  const agents = INFO.agents || {};
   const auto = (INFO.auto || {}).llm;
   const chosen = S.COMIC69_LLM_PROVIDER.value || "";
-  const use = (name) => safe(async () => { await api("PUT", "settings", { COMIC69_LLM_PROVIDER: name }); INFO = await api("GET", "info"); toast(t("saved")); route(); });
-  const status = (on, txt) => el("span", { class: "badge" + (on ? " on" : "") }, (on ? "● " : "") + txt);
-  const useBtn = (name, ready) => auto === name
-    ? el("span", { class: "badge on" }, "✓ " + t("ai.inuse"))
-    : el("button", { class: "small" + (ready ? "" : " ghost"), disabled: !ready || undefined, onclick: use(name) }, t("ai.use"));
-
-  const planCards = Object.keys(AGENT_URL).map((n) => el("div", { class: "prov" + (auto === n ? " on" : "") },
-    el("div", { class: "prov-top" }, el("span", { class: "avatar", style: `background:${AGENT_COLOR[n]}` }, AGENT_LETTER[n]),
-      el("div", { class: "grow" }, el("b", {}, plabel(n)), el("div", {}, status(agents[n], agents[n] ? t("ai.installed") : t("ai.missing"))))),
-    el("p", {}, t("ai.d." + n)),
-    el("div", { class: "row" }, useBtn(n, agents[n]),
-      agents[n] ? null : el("a", { class: "btn ghost small", href: AGENT_URL[n], target: "_blank", rel: "noopener" }, t("ai.install") + " ↗"))));
-
-  // own model (OpenAI-compatible)
-  const cu = el("input", { value: S.COMIC69_CUSTOM_BASE_URL.value || "", placeholder: "http://localhost:11434/v1" });
-  const cm = el("input", { value: S.COMIC69_CUSTOM_MODEL.value || "", placeholder: "qwen3" });
-  const ck = el("input", { type: "password", placeholder: S.COMIC69_CUSTOM_API_KEY.set ? "••••••••" : "", autocomplete: "off" });
-  const presets = [["Ollama", "http://localhost:11434/v1", "qwen3"], ["LM Studio", "http://localhost:1234/v1", ""], ["OpenRouter", "https://openrouter.ai/api/v1", "deepseek/deepseek-chat"]];
-  const customCard = el("div", { class: "card" + (auto === "custom" ? " prov on" : "") },
-    el("div", { class: "row" }, el("p", { class: "muted small grow", style: "margin:0" }, t("ai.custom.hint")), auto === "custom" ? el("span", { class: "badge on" }, "✓ " + t("ai.inuse")) : null),
-    el("div", { class: "spacer" }),
-    el("div", { class: "row" }, ...presets.map(([name, url, model]) => el("button", { class: "ghost small", onclick: () => { cu.value = url; if (model && !cm.value) cm.value = model; } }, name))),
-    el("div", { class: "fields" }, field(t("ai.custom.url"), cu), field(t("ai.custom.model"), cm), field(t("ai.custom.key"), ck)),
-    el("div", { class: "spacer" }),
-    el("button", { onclick: safe(async () => {
-      const out = { COMIC69_CUSTOM_BASE_URL: cu.value, COMIC69_CUSTOM_MODEL: cm.value, COMIC69_LLM_PROVIDER: cu.value && cm.value ? "custom" : chosen };
-      if (ck.value) out.COMIC69_CUSTOM_API_KEY = ck.value;
-      await api("PUT", "settings", out); INFO = await api("GET", "info"); toast(t("saved")); route();
-    }) }, t("ai.saveConn")));
-
-  // API keys
-  const keyCard = (prov, k, label, color, letter) => {
-    const inp = el("input", { type: "password", placeholder: S[k].set ? "••••••••" : "API key", autocomplete: "off" });
-    return el("div", { class: "prov" + (auto === prov ? " on" : "") },
-      el("div", { class: "prov-top" }, el("span", { class: "avatar", style: `background:${color}` }, letter),
-        el("div", { class: "grow" }, el("b", {}, label), el("div", {}, status(S[k].set, S[k].set ? t("set.saved") : t("set.notset"))))),
-      inp,
-      el("div", { class: "row" },
-        el("button", { class: "small", onclick: safe(async () => {
-          const out = {}; if (inp.value) out[k] = inp.value; if (inp.value || S[k].set) out.COMIC69_LLM_PROVIDER = prov;
-          await api("PUT", "settings", out); INFO = await api("GET", "info"); toast(t("saved")); route();
-        }) }, t("ai.saveConn")),
-        S[k].set ? el("button", { class: "danger small", onclick: safe(async () => { await api("PUT", "settings", { [k]: "", ...(chosen === prov ? { COMIC69_LLM_PROVIDER: "" } : {}) }); INFO = await api("GET", "info"); route(); }) }, t("set.clear")) : null));
+  const card = (n) => {
+    const ready = aiReady(n, st);
+    const x = st[n] || {};
+    const badge = auto === n ? el("span", { class: "badge on" }, "✓ " + t("ai.inuse"))
+      : ready ? el("span", { class: "badge on" }, "● " + t("ai.ready"))
+      : AI_KIND[n] === "plan" && x.installed ? el("span", { class: "badge warn" }, t("ai.needLogin"))
+      : el("span", { class: "badge" }, t("ai.notConnected"));
+    return el("a", { class: "prov" + (auto === n ? " on" : ""), href: "#/ai/" + n, style: "color:var(--text)" },
+      el("div", { class: "prov-top" }, avatar(n), el("div", { class: "grow" }, el("b", {}, plabel(n)), el("div", {}, badge))),
+      el("p", {}, t("ai.d." + n)),
+      el("div", { class: "row" }, el("span", { class: "btn small" + (ready ? " ghost" : "") }, (ready ? t("ai.manage") : t("ai.connect")) + " →"),
+        x.model ? el("span", { class: "muted small" }, "· " + x.model) : null));
   };
-
-  // pictures
   const imgSel = select([["", `${t("prov.auto")}: ${plabel((INFO.auto || {}).image)}`], ...INFO.image.map((n) => [n, plabel(n)])], S.COMIC69_IMAGE_PROVIDER.value);
   const rep = el("input", { type: "password", placeholder: S.REPLICATE_API_TOKEN.set ? "••••••••" : "", autocomplete: "off" });
   const a1 = el("input", { value: S.COMIC69_A1111_URL.value || "", placeholder: "http://127.0.0.1:7860" });
-
   $app().replaceChildren(el("h1", {}, t("nav.ai")), el("p", { class: "muted" }, t("ai.page.sub")), el("div", { class: "spacer" }),
     el("div", { class: "ai-now " + (auto ? "on" : "off") }, el("span", { class: "big" }, auto ? "✅" : "⚠️"),
       el("div", { class: "grow" }, el("b", {}, auto ? `${t("ai.now.on")}: ${plabel(auto)}` : t("ai.now.off")),
-        el("div", { class: "small muted" }, auto ? (chosen ? "" : t("ai.autoPicked")) : t("ai.now.offd"))),
-      chosen ? el("button", { class: "ghost small", onclick: use("") }, t("ai.auto")) : null,
-      el("button", { class: "ghost small", onclick: safe(async () => { INFO = await api("GET", "info"); route(); }) }, "↻ " + t("ai.recheck"))),
+        el("div", { class: "small muted" }, auto ? (chosen ? t("ai.chosenByYou") : t("ai.autoPicked")) : t("ai.now.offd"))),
+      chosen ? el("button", { class: "ghost small", onclick: safe(async () => { await api("PUT", "settings", { COMIC69_LLM_PROVIDER: "" }); INFO = await api("GET", "info"); route(); }) }, t("ai.auto")) : null),
     el("div", { class: "section-title" }, el("h2", {}, "① " + t("ai.plans"))), el("p", { class: "muted small", style: "margin-top:-6px" }, t("ai.plans.hint")),
-    el("div", { class: "prov-grid" }, ...planCards),
-    el("div", { class: "section-title" }, el("h2", {}, "② " + t("ai.custom"))), customCard,
-    el("div", { class: "section-title" }, el("h2", {}, "③ " + t("ai.keys"))), el("p", { class: "muted small", style: "margin-top:-6px" }, t("ai.keys.d")),
-    el("div", { class: "prov-grid" },
-      keyCard("anthropic", "ANTHROPIC_API_KEY", "Claude (Anthropic)", "#E8A27C", "A"),
-      keyCard("openai", "OPENAI_API_KEY", "OpenAI", "#9fe3c0", "O"),
-      keyCard("gemini", "GEMINI_API_KEY", "Google Gemini", "#8fb7ff", "G")),
+    el("div", { class: "prov-grid" }, ...["opencode", "claude-code", "codex", "gemini-cli"].map(card)),
+    el("div", { class: "section-title" }, el("h2", {}, "② " + t("ai.otherWays"))),
+    el("div", { class: "prov-grid" }, ...["custom", "anthropic", "openai", "gemini"].map(card)),
     el("div", { class: "section-title" }, el("h2", {}, "🎨 " + t("img.title"))),
     el("div", { class: "card" }, el("div", { class: "hint" }, t("img.hint")),
       el("div", { class: "fields" }, field(t("img.default"), imgSel), field("Replicate API token" + (S.REPLICATE_API_TOKEN.set ? " · " + t("set.saved") : ""), rep), field(plabel("a1111"), a1)),
@@ -969,6 +983,124 @@ async function viewAI() {
         await api("PUT", "settings", out); INFO = await api("GET", "info"); toast(t("saved")); route();
       }) }, t("save"))));
 }
+
+// ---------------- connect one AI: guided steps ----------------
+async function viewConnect(n) {
+  if (!AI_KIND[n]) { location.hash = "#/ai"; return; }
+  const kind = AI_KIND[n];
+  const st = await api("GET", "ai/status");
+  const S = await api("GET", "settings");
+  const x = st[n] || {};
+  const auto = (INFO.auto || {}).llm;
+  const refresh = async () => { INFO = await api("GET", "info"); route(); };
+  const step = (num, done, title, ...content) => el("div", { class: "card wstep" + (done ? " done" : "") },
+    el("div", { class: "wstep-head" }, el("span", { class: "wnum" }, done ? "✓" : String(num)), el("h2", {}, title)), ...content);
+  const steps = [];
+  let no = 1;
+
+  if (kind === "plan") {
+    // 1. install
+    const installOut = el("div");
+    steps.push(step(no++, x.installed, t("cx.install"),
+      x.installed ? el("p", { class: "ok" }, "✓ " + t("cx.installed"), el("span", { class: "muted small" }, "  " + (x.path || "")))
+        : el("div", {},
+          el("p", { class: "muted" }, t("cx.install.d")),
+          !st.npm && (n === "codex" || n === "gemini-cli") ? el("div", { class: "hint warn" }, t("cx.needNode"), " ", el("a", { href: "https://nodejs.org", target: "_blank", rel: "noopener" }, "nodejs.org ↗")) : null,
+          el("div", { class: "row" },
+            el("button", { onclick: safe(async (ev) => {
+              ev.currentTarget.disabled = true;
+              installOut.replaceChildren(el("p", { class: "muted" }, el("span", { class: "spin" }), " " + t("cx.installing")));
+              const { job } = await api("POST", `ai/${n}/install`, {});
+              watchJob(job, () => { toast(t("cx.installed")); refresh(); }, t("cx.install") + " · " + plabel(n),
+                (err) => installOut.replaceChildren(el("div", { class: "hint warn" }, /NODE_MISSING/.test(err) ? t("cx.needNode") : err)));
+            }) }, "⬇ " + t("cx.installBtn")),
+            el("a", { class: "btn ghost", href: x.install_url, target: "_blank", rel: "noopener" }, t("cx.manual") + " ↗")),
+          installOut)));
+    // 2. sign in
+    const signed = x.signed_in;
+    steps.push(step(no++, x.installed && signed === true, t("cx.login"),
+      el("p", { class: "muted" }, t(n === "opencode" ? "cx.login.opencode" : "cx.login.d")),
+      x.installed && signed === true ? el("p", { class: "ok" }, "✓ " + t(n === "opencode" ? "cx.login.free" : "cx.loggedIn")) : null,
+      x.installed && signed === null ? el("p", { class: "muted small" }, t("cx.login.unknown")) : null,
+      el("div", { class: "row" },
+        el("button", { class: signed === true ? "ghost" : "", disabled: !x.installed || undefined, onclick: safe(async () => {
+          await api("POST", `ai/${n}/login`, {}); toast(t("cx.loginOpened"));
+        }) }, "🔑 " + t("cx.loginBtn")),
+        el("button", { class: "ghost", disabled: !x.installed || undefined, onclick: safe(refresh) }, "↻ " + t("ai.recheck")))));
+  }
+
+  if (kind === "key") {
+    const inp = el("input", { type: "password", placeholder: x.key ? "•••••••• (" + t("set.saved") + ")" : "API key", autocomplete: "off" });
+    steps.push(step(no++, x.key, t("cx.key"),
+      el("p", { class: "muted" }, t("cx.key.d"), " ", el("a", { href: KEY_URL[n], target: "_blank", rel: "noopener" }, t("cx.key.get") + " ↗")),
+      el("div", { class: "row" }, el("div", { class: "grow" }, inp),
+        el("button", { onclick: safe(async () => { if (!inp.value) return; await api("PUT", "settings", { [KEY_ENV_OF[n]]: inp.value }); toast(t("saved")); refresh(); }) }, t("save")),
+        x.key ? el("button", { class: "danger small", onclick: safe(async () => { await api("PUT", "settings", { [KEY_ENV_OF[n]]: "" }); refresh(); }) }, t("set.clear")) : null)));
+  }
+
+  if (kind === "custom") {
+    const cu = el("input", { value: S.COMIC69_CUSTOM_BASE_URL.value || "", placeholder: "http://localhost:11434/v1" });
+    const ck = el("input", { type: "password", placeholder: S.COMIC69_CUSTOM_API_KEY.set ? "••••••••" : "", autocomplete: "off" });
+    const presets = [["Ollama", "http://localhost:11434/v1"], ["LM Studio", "http://localhost:1234/v1"], ["OpenRouter", "https://openrouter.ai/api/v1"], ["Groq", "https://api.groq.com/openai/v1"], ["DeepSeek", "https://api.deepseek.com/v1"]];
+    steps.push(step(no++, !!x.url, t("cx.server"),
+      el("p", { class: "muted" }, t("ai.custom.hint")),
+      el("div", { class: "row" }, ...presets.map(([name, url]) => el("button", { class: "ghost small", onclick: () => { cu.value = url; } }, name))),
+      el("div", { class: "fields" }, field(t("ai.custom.url"), cu), field(t("ai.custom.key"), ck)),
+      el("div", { class: "spacer" }),
+      el("button", { onclick: safe(async () => { const out = { COMIC69_CUSTOM_BASE_URL: cu.value }; if (ck.value) out.COMIC69_CUSTOM_API_KEY = ck.value; await api("PUT", "settings", out); toast(t("saved")); refresh(); }) }, t("save"))));
+  }
+
+  // model
+  const ready = aiReady(n, st) || (kind === "custom" && x.url);
+  const modelBox = el("div", {}, el("p", { class: "muted" }, el("span", { class: "spin" }), " " + t("cx.loadingModels")));
+  steps.push(step(no++, !!x.model, t("cx.model"), el("p", { class: "muted" }, t(kind === "custom" ? "cx.model.custom" : "cx.model.d")), modelBox));
+  const drawModels = (list) => {
+    const OTHER = "__other";
+    const cur = x.model || "";
+    const opts = [["", kind === "custom" ? "—" : t("cx.model.default")], ...list.map((m) => [m, m])];
+    if (cur && !list.includes(cur)) opts.push([cur, cur]);
+    opts.push([OTHER, t("cx.model.type")]);
+    const sel = select(opts, cur);
+    const typed = el("input", { placeholder: kind === "custom" ? "qwen3" : t("cx.model.typePh"), style: "display:none" });
+    sel.onchange = () => { typed.style.display = sel.value === OTHER ? "" : "none"; if (sel.value === OTHER) typed.focus(); };
+    modelBox.replaceChildren(el("div", { class: "row" }, el("div", { class: "grow" }, sel), el("div", { class: "grow" }, typed),
+      el("button", { onclick: safe(async () => {
+        const v = sel.value === OTHER ? typed.value.trim() : sel.value;
+        await api("PUT", "settings", { [MODEL_ENV_OF[n]]: v }); toast(t("saved")); refresh();
+      }) }, t("cx.model.save"))),
+      list.length ? el("p", { class: "muted small" }, `${list.length} ${t("cx.model.count")}`) : null);
+  };
+  if (ready) api("GET", `ai/${n}/models`).then((r) => drawModels(r.models || [])).catch(() => drawModels([]));
+  else modelBox.replaceChildren(el("p", { class: "muted small" }, t("cx.firstSteps")));
+
+  // test
+  const testOut = el("div");
+  const tested = sessionStorage.getItem("c69ok-" + n) === (x.model || "-");
+  steps.push(step(no++, tested, t("cx.test"), el("p", { class: "muted" }, t("cx.test.d")),
+    tested ? el("p", { class: "ok" }, "✓ " + t("cx.test.ok")) : null,
+    el("button", { disabled: !ready || undefined, onclick: safe(async (ev) => {
+      const btn = ev.currentTarget; btn.disabled = true;
+      testOut.replaceChildren(el("p", { class: "muted" }, el("span", { class: "spin" }), " " + t("cx.testing")));
+      const { job } = await api("POST", `ai/${n}/test`, {});
+      watchJob(job, (r) => { btn.disabled = false; if (r.ok) sessionStorage.setItem("c69ok-" + n, x.model || "-"); testOut.replaceChildren(el("div", { class: "hint " + (r.ok ? "good" : "warn") },
+        r.ok ? `✓ ${t("cx.test.ok")} (${r.seconds} ${t("cx.sec")})` : `${t("cx.test.odd")}: “${r.answer}”`)); }, t("cx.test") + " · " + plabel(n),
+        (err) => { btn.disabled = false; testOut.replaceChildren(el("div", { class: "hint warn" }, friendlyError(err) || t("cx.test.fail"), el("div", { class: "small muted" }, err))); });
+    }) }, "▶ " + t("cx.testBtn")), testOut));
+
+  const using = auto === n;
+  $app().replaceChildren(el("div", { class: "crumbs" }, el("a", { href: "#/ai" }, "← " + t("nav.ai"))),
+    el("div", { class: "proj-head", style: "align-items:center" }, el("span", { class: "avatar", style: `background:${AI_LOOK[n][0]};width:56px;height:56px;font-size:1.4rem` }, AI_LOOK[n][1]),
+      el("div", { class: "grow" }, el("h1", { style: "margin:0" }, plabel(n)), el("div", { class: "muted" }, t("ai.d." + n)))),
+    ...steps,
+    el("div", { class: "card use-bar" + (using ? " on" : "") },
+      el("div", { class: "grow" }, el("b", {}, using ? "✓ " + t("cx.using") : t("cx.useQ")), el("div", { class: "muted small" }, t("cx.use.d"))),
+      using ? null : el("button", { class: "big", disabled: !ready || undefined, onclick: safe(async () => {
+        await api("PUT", "settings", { COMIC69_LLM_PROVIDER: n }); toast(t("saved")); refresh();
+      }) }, t("cx.useBtn"))));
+}
+const KEY_ENV_OF = { anthropic: "ANTHROPIC_API_KEY", openai: "OPENAI_API_KEY", gemini: "GEMINI_API_KEY" };
+const MODEL_ENV_OF = { "claude-code": "COMIC69_CLAUDE_CODE_MODEL", codex: "COMIC69_CODEX_MODEL", "gemini-cli": "COMIC69_GEMINI_CLI_MODEL", opencode: "COMIC69_OPENCODE_MODEL",
+  anthropic: "COMIC69_ANTHROPIC_MODEL", openai: "COMIC69_OPENAI_MODEL", gemini: "COMIC69_GEMINI_MODEL", custom: "COMIC69_CUSTOM_MODEL" };
 
 // ---------------- start ----------------
 api("GET", "info").then((i) => { INFO = i; route(); }).catch((e) => $app().replaceChildren(el("div", { class: "card bad" }, e.message)));

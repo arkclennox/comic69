@@ -98,7 +98,32 @@ def _extra_dirs() -> list[Path]:
     dirs += sorted((home / ".nvm/versions/node").glob("*/bin"), reverse=True)
     if os.environ.get("APPDATA"):
         dirs.append(Path(os.environ["APPDATA"]) / "npm")
+    dirs += _npm_global_bin()
     return [d for d in dirs if d.is_dir()]
+
+
+_NPM_BIN: list[Path] | None = None
+
+
+def _npm_global_bin() -> list[Path]:
+    """Where `npm install -g` puts programs (it differs between Node installs)."""
+    global _NPM_BIN
+    if _NPM_BIN is None:
+        _NPM_BIN = []
+        home = Path.home()
+        cands = [shutil.which("npm"), *(str(d / "npm") for d in (Path("/opt/homebrew/bin"), Path("/usr/local/bin"), home / ".volta/bin"))]
+        cands += [str(d / "npm") for d in sorted((home / ".nvm/versions/node").glob("*/bin"), reverse=True)]
+        npm = next((c for c in cands if c and Path(c).exists()), None)
+        if npm:
+            try:
+                env = dict(os.environ, PATH=str(Path(npm).parent) + os.pathsep + os.environ.get("PATH", ""))
+                r = subprocess.run([npm, "prefix", "-g"], capture_output=True, text=True, timeout=15, env=env, stdin=subprocess.DEVNULL)
+                prefix = Path(r.stdout.strip())
+                if r.returncode == 0 and str(prefix):
+                    _NPM_BIN = [prefix if os.name == "nt" else prefix / "bin"]
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+    return _NPM_BIN
 
 
 class ClaudeCode(AgentCLI):

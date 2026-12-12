@@ -187,3 +187,13 @@ th { color: var(--muted); font-size: .8rem; }
 .agent-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .agent-row b { min-width: 230px; } .agent-row:last-child { border-bottom: 0; }
 .sub { margin-top: 18px; } .sub h3 { font-size: 1rem; margin: 0 0 6px; }
+.wstep { position: relative; }
+.wstep-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.wstep-head h2 { margin: 0; }
+.wnum { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .9rem; background: var(--panel3); color: var(--text); flex: none; }
+.wstep.done .wnum { background: var(--accent); color: var(--accent-ink); }
+.wstep p { margin: 8px 0 12px; }
+.hint.good { color: var(--text); border: 1px solid rgba(200,242,90,.5); background: var(--accent-soft); }
+.use-bar { display: flex; align-items: center; gap: 16px; border-color: var(--line2); }
+.use-bar.on { border-color: var(--accent); background: linear-gradient(90deg, var(--accent-soft), transparent 70%), var(--panel); }
+a.prov:hover { border-color: var(--line2); background: var(--panel2); }

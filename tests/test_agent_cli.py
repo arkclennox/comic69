@@ -57,3 +57,18 @@ def test_auto_picks_installed_tool(tmp_path, monkeypatch):
     monkeypatch.setenv("COMIC69_CUSTOM_BASE_URL", "http://localhost:11434/v1")
     monkeypatch.setenv("COMIC69_CUSTOM_MODEL", "qwen3")
     assert auto_llm() == "custom"
+
+
+def test_connect_models_and_test(tmp_path, monkeypatch):
+    from comic69.providers import connect
+
+    oc = tmp_path / "opencode"
+    oc.write_text("#!/bin/sh\nif [ \"$1\" = models ]; then printf 'opencode/big-pickle\\nanthropic/x\\n'; exit 0; fi\nprintf '\\033[0m\\n> build\\n\\nOK\\n'\n")
+    oc.chmod(0o755)
+    monkeypatch.setenv("COMIC69_OPENCODE_BIN", str(oc))
+    assert connect.models("opencode") == ["opencode/big-pickle", "anthropic/x"]
+    assert connect.models("anthropic")  # no key: falls back to suggestions
+    r = connect.test("opencode")
+    assert r["ok"] and r["answer"] == "OK"
+    st = connect.status()
+    assert st["opencode"]["installed"] and st["opencode"]["signed_in"] is True and not st["codex"]["installed"]

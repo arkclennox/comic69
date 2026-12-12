@@ -31,6 +31,7 @@ UPDATE_SOURCE = "https://github.com/arkclennox/comic69/archive/refs/heads/main.z
 LATEST_PYPROJECT = "https://raw.githubusercontent.com/arkclennox/comic69/main/pyproject.toml"
 LATEST_PYPROJECT_API = "https://api.github.com/repos/arkclennox/comic69/contents/pyproject.toml?ref=main"
 RESTART: dict = {}
+AI_NAMES = ("claude-code", "codex", "gemini-cli", "opencode", "anthropic", "openai", "gemini", "custom")
 
 # Settings the UI may read/write in <dir>/.env. Secret ones are never sent back to the browser.
 SETTINGS = {
@@ -480,6 +481,22 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
                     return check_update()
                 case ["update"] if m == "POST":
                     return {"job": run_job("Update comic69", update_self).id}
+                case ["ai", "status"]:
+                    from ..providers import connect
+                    return connect.status()
+                case ["ai", name, action] if name in AI_NAMES:
+                    from ..providers import connect
+                    if action == "models":
+                        return {"models": connect.models(name)}
+                    if action == "test" and m == "POST":
+                        return {"job": run_job(f"Test {name}", lambda log: connect.test(name)).id}
+                    if action in ("install", "login") and m == "POST":
+                        if not local_only:
+                            raise Comic69Error("Installing and signing in to AI tools only works when comic69 runs on your own computer.")
+                        if action == "install":
+                            return {"job": run_job(f"Install {name}", lambda log: connect.install(name, log)).id}
+                        return {"command": connect.open_login(name)}
+                    raise Comic69Error("Not found")
                 case ["restart"] if m == "POST":
                     threading.Timer(0.5, restart_self).start()
                     return {"ok": True}
