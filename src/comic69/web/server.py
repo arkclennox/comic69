@@ -27,6 +27,9 @@ from ..project import Chapter, Project, init_project, load_yaml, save_yaml
 from ..util import Comic69Error, IMAGE_EXTS, download, image_from_bytes, list_images, slugify
 
 STATIC = Path(__file__).parent / "static"
+UPDATE_SOURCE = "https://github.com/arkclennox/comic69/archive/refs/heads/main.zip"
+LATEST_PYPROJECT = "https://raw.githubusercontent.com/arkclennox/comic69/main/pyproject.toml"
+RESTART: dict = {}
 
 # Settings the UI may read/write in <dir>/.env. Secret ones are never sent back to the browser.
 SETTINGS = {
@@ -219,6 +222,51 @@ def build_download(ch: Chapter, lang: str, kind: str) -> tuple[Path, str]:
     return dest, dest.name
 
 
+def _vtuple(v: str) -> tuple:
+    return tuple(int(x) if x.isdigit() else 0 for x in re.split(r"[.+-]", v)[:3])
+
+
+def check_update() -> dict:
+    try:
+        text = requests_get(LATEST_PYPROJECT)
+        m = re.search(r'^version\s*=\s*"([^"]+)"', text, re.M)
+        latest = m.group(1) if m else None
+    except Exception as e:
+        return {"current": __version__, "latest": None, "error": str(e)}
+    return {"current": __version__, "latest": latest, "newer": bool(latest and _vtuple(latest) > _vtuple(__version__))}
+
+
+def requests_get(url: str) -> str:
+    from ..util import http
+
+    return http("GET", url, timeout=15).text
+
+
+def update_self(log) -> str:
+    import subprocess
+    import sys
+
+    src = os.environ.get("COMIC69_SOURCE") or UPDATE_SOURCE
+    for args in (["--force-reinstall", "--no-deps"], []):
+        log("pip install " + " ".join(args) + " comic69")
+        r = subprocess.run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "-q", *args, f"comic69 @ {src}"],
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            raise Comic69Error("Update failed: " + (r.stderr or r.stdout)[-600:])
+    return "updated"
+
+
+def restart_self() -> None:
+    """Start the updated program in place of this one, with the same options."""
+    import sys
+
+    a = RESTART
+    argv = [sys.executable, "-m", "comic69", "ui", "--dir", a["dir"], "--port", str(a["port"]), "--host", a["host"], "--no-browser"]
+    if a.get("server"):
+        a["server"].server_close()
+    os.execv(sys.executable, argv)
+
+
 # ---------------- actions run as jobs ----------------
 
 
@@ -404,6 +452,13 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
                 case ["info"]:
                     get_target("folder")
                     return {"version": __version__, "dir": str(ws.root), **available(), "targets": sorted(_TARGETS)}
+                case ["update"] if m == "GET":
+                    return check_update()
+                case ["update"] if m == "POST":
+                    return {"job": run_job("Update comic69", update_self).id}
+                case ["restart"] if m == "POST":
+                    threading.Timer(0.5, restart_self).start()
+                    return {"ok": True}
                 case ["settings"] if m == "GET":
                     env = ws.read_env()
                     return {k: ({"set": bool(os.environ.get(k))} if secret else {"value": env.get(k, "")}) for k, secret in SETTINGS.items()}
@@ -637,6 +692,7 @@ def serve(directory: str | None = None, port: int = 6969, open_browser: bool = T
     else:
         raise Comic69Error(f"No free port from {port}")
     url = f"http://{'127.0.0.1' if local_only else host}:{srv.server_port}/"
+    RESTART.update(dir=str(ws.root), port=srv.server_port, host=host, server=srv)
     print(f"comic69 UI: {url}\nComics folder: {ws.root}\nPress Ctrl+C to stop.")
     if open_browser:
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()

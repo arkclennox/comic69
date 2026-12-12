@@ -47,6 +47,9 @@ const T = {
     "job.running": "Sedang berjalan", "job.done": "Selesai", "job.error": "Gagal", "close": "Tutup",
     "none": "(tidak ada)", "original": "asli",
     "src.ai": "AI", "src.file": "gambar sendiri", "src.url": "dari URL",
+    "up.title": "Pembaruan", "up.checking": "Memeriksa versi terbaru...", "up.available": "Versi baru {v} tersedia (Anda memakai {c}).",
+    "up.latest": "Anda sudah memakai versi terbaru ({v}).", "up.unknown": "Tidak bisa memeriksa pembaruan (sedang offline?).",
+    "up.now": "Perbarui sekarang", "up.restarting": "Diperbarui. Memuat ulang...",
     "dl.title": "Unduh hasil", "dl.hint": "Simpan halaman jadi ke komputer Anda, tanpa mengirim ke mana pun. Bisa diunggah sendiri ke situs atau aplikasi lain.",
     "dl.zip": "ZIP gambar (PNG)", "dl.zipjpg": "ZIP gambar (JPG, lebih kecil)", "dl.preparing": "Menyiapkan unduhan...",
     "pub.title": "Terbitkan", "tgt.mangaters": "Mangaters (lewat API)", "tgt.folder": "Folder di komputer (publish/)", "tgt.cbz": "File CBZ di folder publish/",
@@ -97,6 +100,9 @@ const T = {
     "job.running": "Running", "job.done": "Done", "job.error": "Failed", "close": "Close",
     "none": "(none)", "original": "original",
     "src.ai": "AI", "src.file": "own image", "src.url": "from URL",
+    "up.title": "Updates", "up.checking": "Checking for the latest version...", "up.available": "Version {v} is available (you have {c}).",
+    "up.latest": "You have the latest version ({v}).", "up.unknown": "Could not check for updates (offline?).",
+    "up.now": "Update now", "up.restarting": "Updated. Reloading...",
     "dl.title": "Download", "dl.hint": "Save the finished pages to your computer without sending them anywhere. Upload them yourself to any site or app.",
     "dl.zip": "ZIP of images (PNG)", "dl.zipjpg": "ZIP of images (JPG, smaller)", "dl.preparing": "Preparing download...",
     "pub.title": "Publish", "tgt.mangaters": "Mangaters (via API)", "tgt.folder": "Folder on this computer (publish/)", "tgt.cbz": "CBZ file in publish/",
@@ -567,6 +573,25 @@ function tabPublish({ slug, num, P, C, body }) {
 }
 
 // ---------------- settings ----------------
+function updateCard() {
+  const card = el("div", { class: "card" }, el("h2", {}, t("up.title")), el("p", { class: "muted" }, t("up.checking")));
+  api("GET", "update").then((u) => {
+    const status = u.newer ? el("p", {}, "✨ " + t("up.available").replace("{v}", u.latest).replace("{c}", u.current))
+      : u.latest ? el("p", { class: "muted" }, t("up.latest").replace("{v}", u.current)) : el("p", { class: "muted" }, t("up.unknown"));
+    const btn = el("button", { class: u.newer ? "" : "ghost", onclick: safe(async () => {
+      btn.disabled = true;
+      const { job } = await api("POST", "update");
+      watchJob(job, async () => {
+        await api("POST", "restart");
+        toast(t("up.restarting"));
+        setTimeout(() => location.reload(), 3500);
+      }, t("up.title"));
+    }) }, t("up.now"));
+    card.replaceChildren(el("h2", {}, t("up.title")), status, btn);
+  });
+  return card;
+}
+
 async function viewSettings() {
   const S = await api("GET", "settings");
   const inputs = {};
@@ -575,7 +600,7 @@ async function viewSettings() {
       S[k].set ? el("button", { class: "danger small", onclick: safe(async () => { await api("PUT", "settings", { [k]: "" }); route(); }) }, t("set.clear")) : null));
   const plain = (k, label, ph) => field(label, (inputs[k] = el("input", { value: S[k].value || "", placeholder: ph || "" })));
   const sel = (k, label, opts) => field(label, (inputs[k] = select([["", "-"], ...opts], S[k].value)));
-  $app().replaceChildren(el("h1", {}, t("set.title")), el("div", { class: "hint" }, t("set.hint"), el("br"), t("set.folder") + ": ", el("code", {}, INFO.dir || "")),
+  $app().replaceChildren(el("h1", {}, t("set.title")), updateCard(), el("div", { class: "hint" }, t("set.hint"), el("br"), t("set.folder") + ": ", el("code", {}, INFO.dir || "")),
     el("div", { class: "card" }, el("h2", {}, t("set.defaults")), el("div", { class: "fields" },
       sel("COMIC69_IMAGE_PROVIDER", t("set.image"), INFO.image), sel("COMIC69_LLM_PROVIDER", t("set.llm"), INFO.llm))),
     el("div", { class: "card" }, el("h2", {}, "API"), el("div", { class: "fields" },

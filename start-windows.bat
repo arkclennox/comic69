@@ -1,8 +1,13 @@
 @echo off
-rem Double-click to open comic69 in your browser.
-rem First run installs comic69 into a private folder (.venv) next to this file.
+rem comic69 launcher for Windows. Double-click it.
+rem Every start it updates comic69 to the newest version from GitHub, so you never download it again.
+rem Your comics and settings live in %USERPROFILE%\comic69 and are never touched by updates.
 setlocal
-cd /d "%~dp0"
+set "SOURCE=https://github.com/arkclennox/comic69/archive/refs/heads/main.zip"
+if defined COMIC69_SOURCE set "SOURCE=%COMIC69_SOURCE%"
+set "HOMEDIR=%USERPROFILE%\comic69"
+if defined COMIC69_HOME set "HOMEDIR=%COMIC69_HOME%"
+set "APP=%HOMEDIR%\.app"
 set PY=
 where py >nul 2>nul && set PY=py -3
 if not defined PY (where python >nul 2>nul && set PY=python)
@@ -13,15 +18,17 @@ if not defined PY (
   pause
   exit /b 1
 )
-if not exist ".venv\Scripts\python.exe" (
+if not exist "%HOMEDIR%" mkdir "%HOMEDIR%"
+if not exist "%APP%\Scripts\python.exe" (
   echo Setting up comic69 for the first time, 1-3 minutes...
-  %PY% -m venv .venv || goto fail
+  %PY% -m venv "%APP%" || goto fail
+  "%APP%\Scripts\python.exe" -m pip install --disable-pip-version-check "comic69 @ %SOURCE%" || goto fail
+) else (
+  echo Checking for updates...
+  "%APP%\Scripts\python.exe" -m pip install --disable-pip-version-check -q --force-reinstall --no-deps "comic69 @ %SOURCE%" && "%APP%\Scripts\python.exe" -m pip install --disable-pip-version-check -q "comic69 @ %SOURCE%" >nul 2>nul || echo Could not update (offline?). Starting the version you already have.
 )
-".venv\Scripts\python.exe" -m pip install --quiet --upgrade pip >nul 2>nul
-echo Installing or updating comic69...
-".venv\Scripts\python.exe" -m pip install --disable-pip-version-check -e . || goto fail
-echo Starting comic69. Your browser will open; keep this window open while you work.
-".venv\Scripts\python.exe" -m comic69 ui
+echo comic69 is starting. Your browser will open; keep this window open while you work.
+"%APP%\Scripts\python.exe" -m comic69 ui --dir "%HOMEDIR%"
 pause
 exit /b 0
 :fail

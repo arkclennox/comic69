@@ -24,15 +24,23 @@ translation and a published chapter, with any AI agent or none at all.
 ## Easiest: the web app (no terminal)
 
 1. Install [Python](https://www.python.org/downloads/) (on Windows tick "Add python.exe to PATH").
-2. Download this repo: green **Code** button → **Download ZIP**, and unzip it.
-3. Double-click **`start-windows.bat`** (Windows) or **`start-mac.command`** (macOS; Linux: run it
-   from a terminal). The first run installs comic69, then your browser opens comic69.
+2. Put the comic69 launcher on your Desktop, once:
+   - **macOS**: open Terminal and paste
+     `curl -fsSL https://raw.githubusercontent.com/arkclennox/comic69/main/start-mac.command -o ~/Desktop/comic69.command && chmod +x ~/Desktop/comic69.command`
+   - **Windows**: open PowerShell and paste
+     `iwr https://raw.githubusercontent.com/arkclennox/comic69/main/start-windows.bat -OutFile "$env:USERPROFILE\Desktop\comic69.bat"`
+   - Or download this repo as ZIP (green **Code** button) and use `start-mac.command` / `start-windows.bat` from it.
+3. Double-click **comic69** on your Desktop. The first start installs comic69 (1-3 minutes), then
+   your browser opens it.
 
-**macOS says "Apple could not verify start-mac.command..."?** That is normal for files downloaded
-from the internet that are not signed by an Apple developer. Click **Done**, open **System Settings →
-Privacy & Security**, scroll down and click **Open Anyway** next to start-mac.command, then confirm.
-You only do this once. (Alternative: open Terminal, type `bash ` with a space, drag start-mac.command
-into the window, and press Enter.)
+**Updates are automatic:** every start fetches the newest comic69 from GitHub, and
+**Settings → Updates** updates a running app with one click. Your comics and settings live in
+`~/comic69/` (Windows: `%USERPROFILE%\comic69`) and are never touched by updates; the app itself is
+installed in `~/comic69/.app`.
+
+**macOS says "Apple could not verify start-mac.command..."?** That happens to launchers downloaded
+in a browser. Use the Terminal command above instead, or click **Done**, open **System Settings →
+Privacy & Security** and click **Open Anyway**.
 
 In the web app you create comics and characters, write the script with forms (or let AI draft it),
 upload your own drawings or generate panels with AI, preview pages, translate (scripts or finished
