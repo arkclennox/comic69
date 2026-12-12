@@ -73,14 +73,27 @@ class AgentCLI(LLMProvider):
             except subprocess.TimeoutExpired:
                 raise Comic69Error(f"{self.program} took longer than {TIMEOUT // 60} minutes") from None
             if res.returncode != 0:
-                msg = (res.stderr or res.stdout or "").strip()[-800:]
-                raise Comic69Error(f"{self.program} failed ({res.returncode}): {msg}")
+                raise Comic69Error(failure_message(self.program, res.returncode, (res.stderr or "") + "\n" + (res.stdout or "")))
             if out.exists() and out.read_text(encoding="utf-8").strip():
                 return out.read_text(encoding="utf-8")
             return clean_output(res.stdout)
 
 
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+# warnings about the person's own settings for other projects: not the reason a call failed
+_NOISE = re.compile(r"^(Permission (allow|deny|ask) rule|Settings? (file|warning)|Warning:)", re.I)
+_LOGIN = re.compile(r"not (logged|signed) in|please (run )?/?login|log ?in again|authenticat|invalid api key|unauthori[sz]ed|oauth token", re.I)
+_LIMIT = re.compile(r"usage limit|rate limit|quota|limit reached|too many requests|credit balance", re.I)
+
+
+def failure_message(program: str, code: int, text: str) -> str:
+    lines = [ln for ln in ANSI.sub("", text).splitlines() if ln.strip() and not _NOISE.match(ln.strip())]
+    msg = "\n".join(lines).strip()[-600:] or "it stopped without saying why"
+    if _LOGIN.search(msg):
+        return f"AI_LOGIN: {program} is not signed in ({msg})"
+    if _LIMIT.search(msg):
+        return f"AI_LIMIT: {program} hit its plan's usage limit ({msg})"
+    return f"AI_FAILED: {program} failed ({code}): {msg}"
 
 
 def clean_output(text: str) -> str:
@@ -134,7 +147,9 @@ class ClaudeCode(AgentCLI):
     def argv(self, exe, prompt, images, out):
         if images:
             prompt += "\n\nThe images are these files in the current folder (open them with the Read tool): " + ", ".join(images)
-        args = [exe, "-p", "--output-format", "text", "--allowedTools", "Read",
+        # --setting-sources project: ignore the person's own ~/.claude settings (rules made for other
+        # projects can stop the call); the empty work folder has no project settings.
+        args = [exe, "-p", "--setting-sources", "project", "--output-format", "text", "--allowedTools", "Read",
                 "--disallowedTools", "Bash", "Edit", "Write", "WebFetch", "WebSearch"]
         if self.model():
             args += ["--model", self.model()]

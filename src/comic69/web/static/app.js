@@ -4,6 +4,9 @@
 // ---------------- i18n ----------------
 const T = {
   id: {
+    "err.ailogin": "Alat AI-nya belum masuk (login). Buka Hubungkan AI, pilih alatnya, lalu tekan Masuk.",
+    "err.ailimit": "Kuota paket AI-mu sedang habis. Tunggu sebentar, atau pilih AI lain di Hubungkan AI.",
+    "err.aifailed": "Alat AI-nya berhenti dengan error. Coba lagi, atau tes koneksinya di Hubungkan AI. Detail ada di bawah.",
     "nav.make": "Buat & terjemahkan", "nav.manage": "Kelola", "home.open": "Buka",
     "ft.how": "Cara kerjanya", "ft.aboutComic": "Tentang komiknya", "ft.needTitle": "Isi judul komiknya dulu.", "ft.needIdea": "Tulis idenya dulu.",
     "ft.noFiles": "Belum ada file dipilih.", "ft.pickImages": "Pilih gambar", "ft.pickFiles": "Pilih file", "f.title.ph": "Judul komik",
@@ -141,6 +144,9 @@ const T = {
     "act.translate_images": "Menerjemahkan halaman", "act.publish": "Menerbitkan",
   },
   en: {
+    "err.ailogin": "The AI tool is not signed in. Open Connect AI, pick the tool and press Sign in.",
+    "err.ailimit": "Your AI plan's usage limit is reached. Wait a while, or pick another AI in Connect AI.",
+    "err.aifailed": "The AI tool stopped with an error. Try again, or test it in Connect AI. Details below.",
     "nav.make": "Make & translate", "nav.manage": "Manage", "home.open": "Open",
     "ft.how": "How it works", "ft.aboutComic": "About the comic", "ft.needTitle": "Give the comic a title first.", "ft.needIdea": "Write the idea first.",
     "ft.noFiles": "No files chosen yet.", "ft.pickImages": "Choose images", "ft.pickFiles": "Choose files", "f.title.ph": "Comic title",
@@ -370,6 +376,9 @@ function linkErr(msg) {
 }
 function friendlyError(msg) {
   const l = linkErr(msg); if (l) return l;
+  if (/AI_LOGIN/.test(msg || "")) return t("err.ailogin");
+  if (/AI_LIMIT/.test(msg || "")) return t("err.ailimit");
+  if (/AI_FAILED/.test(msg || "")) return t("err.aifailed");
   if (/is not set|No AI text provider|No LLM provider/i.test(msg || "")) return t("err.nokey");
   if (/HTTP 401|HTTP 403|invalid.*key|Incorrect API key/i.test(msg || "")) return t("err.badkey");
   if (/HTTP 429|quota|rate limit/i.test(msg || "")) return t("err.quota");

@@ -72,3 +72,14 @@ def test_connect_models_and_test(tmp_path, monkeypatch):
     assert r["ok"] and r["answer"] == "OK"
     st = connect.status()
     assert st["opencode"]["installed"] and st["opencode"]["signed_in"] is True and not st["codex"]["installed"]
+
+
+def test_claude_ignores_personal_settings_and_errors_are_clear():
+    from comic69.providers.agent_cli import ClaudeCode, failure_message
+
+    args, _ = ClaudeCode().argv("claude", "hi", [], None)
+    assert args[args.index("--setting-sources") + 1] == "project"
+    noise = 'Permission allow rule (/Users/x/.claude/settings.json): Bash(grep ...) has a wildcard before the rest\n'
+    assert failure_message("claude", 1, noise).startswith("AI_FAILED") and "Permission" not in failure_message("claude", 1, noise)
+    assert failure_message("claude", 1, noise + "Not logged in · Please run /login").startswith("AI_LOGIN")
+    assert failure_message("claude", 1, "Claude usage limit reached").startswith("AI_LIMIT")
