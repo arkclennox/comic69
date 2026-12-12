@@ -14,11 +14,13 @@ if not defined PY (
   exit /b 1
 )
 if not exist ".venv\Scripts\python.exe" (
-  echo Setting up comic69 for the first time, this takes a minute...
+  echo Setting up comic69 for the first time, 1-3 minutes...
   %PY% -m venv .venv || goto fail
 )
 ".venv\Scripts\python.exe" -m pip install --quiet --upgrade pip >nul 2>nul
-".venv\Scripts\python.exe" -m pip install --quiet -e . || goto fail
+echo Installing or updating comic69...
+".venv\Scripts\python.exe" -m pip install --disable-pip-version-check -e . || goto fail
+echo Starting comic69. Your browser will open; keep this window open while you work.
 ".venv\Scripts\python.exe" -m comic69 ui
 pause
 exit /b 0
