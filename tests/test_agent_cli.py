@@ -83,3 +83,15 @@ def test_claude_ignores_personal_settings_and_errors_are_clear():
     assert failure_message("claude", 1, noise).startswith("AI_FAILED") and "Permission" not in failure_message("claude", 1, noise)
     assert failure_message("claude", 1, noise + "Not logged in · Please run /login").startswith("AI_LOGIN")
     assert failure_message("claude", 1, "Claude usage limit reached").startswith("AI_LIMIT")
+
+
+def test_install_errors_name_the_tool(monkeypatch):
+    import pytest
+    from comic69.providers import connect
+    from comic69.util import Comic69Error
+
+    monkeypatch.setattr(connect, "install_opencode_direct", lambda log: (_ for _ in ()).throw(OSError("offline")))
+    monkeypatch.setattr(connect.subprocess, "run", lambda *a, **k: type("R", (), {"returncode": 1, "stdout": "Failed to fetch version information", "stderr": ""})())
+    with pytest.raises(Comic69Error) as e:
+        connect.install("opencode", log=lambda m: None)
+    assert str(e.value).startswith("INSTALL_FAILED: OpenCode could not be installed. Failed to fetch version information")

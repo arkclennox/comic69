@@ -4,6 +4,7 @@
 // ---------------- i18n ----------------
 const T = {
   id: {
+    "err.install": "{tool} gagal dipasang. Biasanya karena internet atau server {tool} sedang bermasalah. Tunggu sebentar lalu tekan Pasang lagi. Detail ada di bawah.",
     "err.ailogin": "Alat AI-nya belum masuk (login). Buka Hubungkan AI, pilih alatnya, lalu tekan Masuk.",
     "err.ailimit": "Kuota paket AI-mu sedang habis. Tunggu sebentar, atau pilih AI lain di Hubungkan AI.",
     "err.aifailed": "Alat AI-nya berhenti dengan error. Coba lagi, atau tes koneksinya di Hubungkan AI. Detail ada di bawah.",
@@ -144,6 +145,7 @@ const T = {
     "act.translate_images": "Menerjemahkan halaman", "act.publish": "Menerbitkan",
   },
   en: {
+    "err.install": "{tool} could not be installed, usually because of the internet or {tool}'s server. Wait a moment and press Install again. Details below.",
     "err.ailogin": "The AI tool is not signed in. Open Connect AI, pick the tool and press Sign in.",
     "err.ailimit": "Your AI plan's usage limit is reached. Wait a while, or pick another AI in Connect AI.",
     "err.aifailed": "The AI tool stopped with an error. Try again, or test it in Connect AI. Details below.",
@@ -376,6 +378,8 @@ function linkErr(msg) {
 }
 function friendlyError(msg) {
   const l = linkErr(msg); if (l) return l;
+  const inst = /INSTALL_FAILED: (.+?) could not be installed/.exec(msg || "");
+  if (inst) return t("err.install").replace("{tool}", inst[1]);
   if (/AI_LOGIN/.test(msg || "")) return t("err.ailogin");
   if (/AI_LIMIT/.test(msg || "")) return t("err.ailimit");
   if (/AI_FAILED/.test(msg || "")) return t("err.aifailed");
@@ -1130,11 +1134,12 @@ async function viewConnect(n) {
           !st.npm && (n === "codex" || n === "gemini-cli") ? el("div", { class: "hint warn" }, t("cx.needNode"), " ", el("a", { href: "https://nodejs.org", target: "_blank", rel: "noopener" }, "nodejs.org ↗")) : null,
           el("div", { class: "row" },
             el("button", { onclick: safe(async (ev) => {
-              ev.currentTarget.disabled = true;
+              const btn = ev.currentTarget; btn.disabled = true;
               installOut.replaceChildren(el("p", { class: "muted" }, el("span", { class: "spin" }), " " + t("cx.installing")));
               const { job } = await api("POST", `ai/${n}/install`, {});
               watchJob(job, () => { toast(t("cx.installed")); refresh(); }, t("cx.install") + " · " + plabel(n),
-                (err) => installOut.replaceChildren(el("div", { class: "hint warn" }, /NODE_MISSING/.test(err) ? t("cx.needNode") : err)));
+                (err) => { btn.disabled = false; installOut.replaceChildren(el("div", { class: "hint warn" }, /NODE_MISSING/.test(err) ? t("cx.needNode") : (friendlyError(err) || err),
+                  /NODE_MISSING/.test(err) ? null : el("div", { class: "small muted" }, err))); });
             }) }, "⬇ " + t("cx.installBtn")),
             el("a", { class: "btn ghost", href: x.install_url, target: "_blank", rel: "noopener" }, t("cx.manual") + " ↗")),
           installOut)));

@@ -102,8 +102,69 @@ def _npm_path() -> str | None:
     return shutil.which("npm", path=os.pathsep.join(str(d) for d in _extra_dirs()))
 
 
+NICE = {"claude-code": "Claude Code", "codex": "Codex", "gemini-cli": "Gemini CLI", "opencode": "OpenCode"}
+
+
+def _opencode_target() -> str:
+    os_name = "darwin" if MAC else "windows" if WINDOWS else "linux"
+    m = platform.machine().lower()
+    arch = "arm64" if m in ("arm64", "aarch64") else "x64"
+    target = f"{os_name}-{arch}"
+    if MAC and arch == "x64":
+        r = subprocess.run(["sysctl", "-n", "hw.optional.avx2_0"], capture_output=True, text=True)
+        if r.stdout.strip() != "1":
+            target += "-baseline"
+    if os_name == "linux" and Path("/etc/alpine-release").exists():
+        target += "-musl"
+    return target
+
+
+def install_opencode_direct(log) -> Path:
+    """Get OpenCode's program straight from the npm registry: no Node.js, no shell script, works offline
+    from opencode.ai (its installer stops with 'Failed to fetch version information' when that site is down)."""
+    import io
+    import tarfile
+
+    meta = http("GET", "https://registry.npmjs.org/opencode-ai/latest", timeout=60).json()
+    pkg = f"opencode-{_opencode_target()}"
+    version = (meta.get("optionalDependencies") or {}).get(pkg) or meta["version"]
+    info = http("GET", f"https://registry.npmjs.org/{pkg}/{version}", timeout=60).json()
+    log(f"Downloading OpenCode {version} ({pkg})...")
+    data = http("GET", info["dist"]["tarball"], timeout=900).content
+    exe = "opencode.exe" if WINDOWS else "opencode"
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
+        member = next((m for m in tar.getmembers() if m.isfile() and m.name.endswith("/bin/" + exe)), None)
+        if member is None:
+            raise Comic69Error(f"the OpenCode package for {pkg} has no program in it")
+        binary = tar.extractfile(member).read()
+    dest = Path.home() / ".opencode" / "bin" / exe
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_suffix(".part")
+    tmp.write_bytes(binary)
+    tmp.chmod(0o755)
+    tmp.replace(dest)
+    log(f"Installed {dest}")
+    return dest
+
+
 def install(name: str, log) -> str:
+    try:
+        return _install(name, log)
+    except Comic69Error as e:
+        msg = str(e)
+        if msg.startswith(("NODE_MISSING", "INSTALL_FAILED", "Unknown tool")):
+            raise
+        raise Comic69Error(f"INSTALL_FAILED: {NICE.get(name, name)} could not be installed. {msg}") from None
+
+
+def _install(name: str, log) -> str:
     spec = INSTALL.get(name) or {}
+    if name == "opencode":
+        try:
+            install_opencode_direct(log)
+            return _found(name)
+        except Exception as e:  # registry unreachable: fall back to the vendor's installer below
+            log(f"Direct download did not work ({e}); trying OpenCode's own installer")
     if WINDOWS and spec.get("windows"):
         cmd = spec["windows"]
     elif not WINDOWS and spec.get("unix"):
@@ -122,7 +183,12 @@ def install(name: str, log) -> str:
     if tail.strip():
         log(tail)
     if r.returncode != 0:
-        raise Comic69Error(f"Install failed ({r.returncode}). {tail[-400:]}")
+        last = [ln for ln in tail.splitlines() if ln.strip()][-1:] or [f"exit code {r.returncode}"]
+        raise Comic69Error(f"INSTALL_FAILED: {NICE.get(name, name)} could not be installed. {last[0]}")
+    return _found(name)
+
+
+def _found(name: str) -> str:
     from . import agent_cli
 
     agent_cli._NPM_BIN = None  # look again now that something was installed
