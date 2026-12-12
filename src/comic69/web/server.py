@@ -188,6 +188,37 @@ def save_upload(dest_dir: Path, stem: str, body: bytes, filename: str = "") -> P
     return dest
 
 
+def build_download(ch: Chapter, lang: str, kind: str) -> tuple[Path, str]:
+    """Package a chapter's pages for download: zip of images, cbz, or pdf."""
+    import zipfile
+
+    from PIL import Image
+
+    from ..cli import _rendered_pages
+    from ..targets import get_target
+
+    fmt = "jpg" if kind == "zip-jpg" else "webp" if kind == "zip-webp" else "png"
+    pages = _rendered_pages(ch, lang, fmt)
+    if not pages:
+        raise Comic69Error("No pages to download yet")
+    proj = ch.project
+    base = f"{proj.id}{'-' + lang if lang != proj.language else ''}-ch{ch.dir.name}"
+    out_dir = proj.root / "publish"
+    out_dir.mkdir(exist_ok=True)
+    if kind == "cbz":
+        return Path(get_target("cbz").publish(project=proj, chapter=ch, lang=lang, pages=pages, options={})), f"{base}.cbz"
+    if kind == "pdf":
+        dest = out_dir / f"{base}.pdf"
+        ims = [Image.open(p).convert("RGB") for p in pages]
+        ims[0].save(dest, save_all=True, append_images=ims[1:])
+        return dest, dest.name
+    dest = out_dir / f"{base}.zip"
+    with zipfile.ZipFile(dest, "w", zipfile.ZIP_STORED) as z:
+        for i, p in enumerate(pages):
+            z.write(p, f"{i + 1:03d}{p.suffix.lower()}")
+    return dest, dest.name
+
+
 # ---------------- actions run as jobs ----------------
 
 
@@ -292,6 +323,15 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
             self.send_header("Content-Type", mimetypes.guess_type(str(path))[0] or "application/octet-stream")
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            self.wfile.write(data)
+
+        def send_download(self, path: Path, name: str):
+            data = path.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", mimetypes.guess_type(name)[0] or "application/octet-stream")
+            self.send_header("Content-Disposition", f'attachment; filename="{name}"')
+            self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
 
@@ -555,6 +595,11 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
                         d["regions"] = pg["regions"]
                         f.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
                     return {"ok": True}
+                case ["projects", slug, "chapters", num, "download"]:
+                    ch = ws.project(slug).chapter(float(num))
+                    path, name = build_download(ch, q.get("lang") or ch.language, q.get("as", "zip"))
+                    self.send_download(path, name)
+                    return None
                 case ["projects", slug, "chapters", num, "run"] if m == "POST":
                     d = self.jbody()
                     return {"job": job_action(ws, slug, float(num), d["action"], d.get("params") or {}).id}

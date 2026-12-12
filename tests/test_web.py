@@ -105,3 +105,19 @@ def test_guards(ui):
     slug = call("POST", "projects", json={"title": "T"})["slug"]
     r = s.get(base + f"projects/{slug}/file", params={"path": "../../etc/passwd"})
     assert r.status_code == 400
+
+
+def test_downloads(ui):
+    call, wait, ws, s, base = ui
+    import zipfile
+    slug = call("POST", "projects", json={"title": "Unduh", "language": "id"})["slug"]
+    call("POST", f"projects/{slug}/chapters", json={"number": 1, "pages": 1})
+    wait(call("POST", f"projects/{slug}/chapters/1/run", json={"action": "generate", "params": {}})["job"])
+    for kind, magic in (("zip", b"PK"), ("zip-jpg", b"PK"), ("cbz", b"PK"), ("pdf", b"%PDF")):
+        r = s.get(base + f"projects/{slug}/chapters/1/download", params={"as": kind})
+        assert r.status_code == 200 and r.content.startswith(magic), kind
+        assert "attachment" in r.headers["Content-Disposition"]
+    names = zipfile.ZipFile(io.BytesIO(s.get(base + f"projects/{slug}/chapters/1/download", params={"as": "zip-jpg"}).content)).namelist()
+    assert names == ["001.jpg"]
+    r = s.get(base + f"projects/{slug}/chapters/1/download", params={"as": "zip", "lang": "en"})
+    assert r.status_code == 400

@@ -18,7 +18,7 @@ const T = {
     "ch.empty": "Belum ada chapter.", "ch.open": "Buka",
     "char.add": "Tambah karakter", "char.id": "ID (huruf kecil, tanpa spasi)", "char.name": "Nama", "char.desc": "Deskripsi penampilan",
     "char.ref": "Gambar referensi", "char.gen": "Buat referensi dengan AI", "char.none": "Belum ada karakter. Karakter membantu AI menggambar wajah yang konsisten.",
-    "tab.script": "Naskah", "tab.art": "Gambar", "tab.preview": "Pratinjau", "tab.translate": "Terjemahan", "tab.publish": "Terbit", "tab.pages": "Halaman",
+    "tab.script": "Naskah", "tab.art": "Gambar", "tab.preview": "Pratinjau", "tab.translate": "Terjemahan", "tab.publish": "Ekspor & Terbit", "tab.pages": "Halaman",
     "sc.ai": "Buat draf naskah dengan AI", "sc.idea": "Ide cerita chapter ini", "sc.pagesN": "Jumlah halaman", "sc.panels": "Panel per halaman",
     "sc.write": "Tulis naskah", "sc.overwrite": "Naskah yang ada akan diganti. Lanjutkan?", "sc.chTitle": "Judul chapter",
     "sc.page": "Halaman", "sc.layout": "Susunan baris (mis. 1,2 = 1 panel lalu 2 panel)", "sc.panel": "Panel",
@@ -47,6 +47,9 @@ const T = {
     "job.running": "Sedang berjalan", "job.done": "Selesai", "job.error": "Gagal", "close": "Tutup",
     "none": "(tidak ada)", "original": "asli",
     "src.ai": "AI", "src.file": "gambar sendiri", "src.url": "dari URL",
+    "dl.title": "Unduh hasil", "dl.hint": "Simpan halaman jadi ke komputer Anda, tanpa mengirim ke mana pun. Bisa diunggah sendiri ke situs atau aplikasi lain.",
+    "dl.zip": "ZIP gambar (PNG)", "dl.zipjpg": "ZIP gambar (JPG, lebih kecil)", "dl.preparing": "Menyiapkan unduhan...",
+    "pub.title": "Terbitkan", "tgt.mangaters": "Mangaters (lewat API)", "tgt.folder": "Folder di komputer (publish/)", "tgt.cbz": "File CBZ di folder publish/",
     "act.generate": "Membuat gambar", "act.script": "Menulis naskah", "act.render": "Menyusun halaman", "act.translate_script": "Menerjemahkan",
     "act.translate_images": "Menerjemahkan halaman", "act.publish": "Menerbitkan",
   },
@@ -65,7 +68,7 @@ const T = {
     "ch.empty": "No chapters yet.", "ch.open": "Open",
     "char.add": "Add character", "char.id": "ID (lowercase, no spaces)", "char.name": "Name", "char.desc": "Appearance",
     "char.ref": "Reference image", "char.gen": "Make reference with AI", "char.none": "No characters yet. Characters help AI draw consistent faces.",
-    "tab.script": "Script", "tab.art": "Art", "tab.preview": "Preview", "tab.translate": "Translate", "tab.publish": "Publish", "tab.pages": "Pages",
+    "tab.script": "Script", "tab.art": "Art", "tab.preview": "Preview", "tab.translate": "Translate", "tab.publish": "Export & Publish", "tab.pages": "Pages",
     "sc.ai": "Draft the script with AI", "sc.idea": "Idea for this chapter", "sc.pagesN": "Pages", "sc.panels": "Panels per page",
     "sc.write": "Write script", "sc.overwrite": "This replaces the current script. Continue?", "sc.chTitle": "Chapter title",
     "sc.page": "Page", "sc.layout": "Rows (e.g. 1,2 = 1 panel then 2)", "sc.panel": "Panel",
@@ -94,6 +97,9 @@ const T = {
     "job.running": "Running", "job.done": "Done", "job.error": "Failed", "close": "Close",
     "none": "(none)", "original": "original",
     "src.ai": "AI", "src.file": "own image", "src.url": "from URL",
+    "dl.title": "Download", "dl.hint": "Save the finished pages to your computer without sending them anywhere. Upload them yourself to any site or app.",
+    "dl.zip": "ZIP of images (PNG)", "dl.zipjpg": "ZIP of images (JPG, smaller)", "dl.preparing": "Preparing download...",
+    "pub.title": "Publish", "tgt.mangaters": "Mangaters (via API)", "tgt.folder": "Folder on this computer (publish/)", "tgt.cbz": "CBZ file in publish/",
     "act.generate": "Generating images", "act.script": "Writing script", "act.render": "Rendering pages", "act.translate_script": "Translating",
     "act.translate_images": "Translating pages", "act.publish": "Publishing",
   },
@@ -524,7 +530,25 @@ function tabPages({ slug, num, C, body }) {
 }
 
 function tabPublish({ slug, num, P, C, body }) {
-  const target = select(INFO.targets, (P.data.publish || {}).target || "mangaters");
+  const dlLang = langSelect(C, true);
+  const dl = (kind) => safe(async (ev) => {
+    const btn = ev.currentTarget; btn.disabled = true; toast(t("dl.preparing"));
+    try {
+      const r = await fetch(`/api/projects/${encodeURIComponent(slug)}/chapters/${num}/download?as=${kind}&lang=${encodeURIComponent(dlLang.value)}`);
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
+      const name = (/filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") || "") || [])[1] || "comic";
+      const url = URL.createObjectURL(await r.blob());
+      const a = el("a", { href: url, download: name }); document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } finally { btn.disabled = false; }
+  });
+  body.append(el("div", { class: "card" }, el("h2", {}, "⬇ " + t("dl.title")), el("p", { class: "muted small" }, t("dl.hint")),
+    el("div", { class: "fields" }, field(t("pv.lang"), dlLang)), el("div", { class: "spacer" }),
+    el("div", { class: "row" },
+      el("button", { onclick: dl("zip") }, t("dl.zip")), el("button", { class: "ghost", onclick: dl("zip-jpg") }, t("dl.zipjpg")),
+      el("button", { class: "ghost", onclick: dl("cbz") }, "CBZ"), el("button", { class: "ghost", onclick: dl("pdf") }, "PDF"))));
+  body.append(el("h2", { style: "margin-top:24px" }, "🚀 " + t("pub.title")));
+  const target = select(INFO.targets.map((x) => [x, t("tgt." + x) !== "tgt." + x ? t("tgt." + x) : x]), (P.data.publish || {}).target || "mangaters");
   const lang = langSelect(C, true);
   const opts = {};
   const box = (k) => el("label", { class: "check" }, (opts[k] = el("input", { type: "checkbox", checked: k === "dry_run" })), t({ dry_run: "pub.dry", replace: "pub.replace", draft: "pub.draft", cover: "pub.cover", update_meta: "pub.meta" }[k]));
