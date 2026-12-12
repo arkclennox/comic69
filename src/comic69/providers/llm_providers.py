@@ -39,6 +39,31 @@ class OpenAIChat(LLMProvider):
         return r.json()["choices"][0]["message"]["content"] or ""
 
 
+class Custom(OpenAIChat):
+    """Any OpenAI-compatible server: Ollama, LM Studio, OpenRouter, Groq, vLLM, DeepSeek...
+
+    Env: COMIC69_CUSTOM_BASE_URL (e.g. http://localhost:11434/v1), COMIC69_CUSTOM_MODEL,
+    COMIC69_CUSTOM_API_KEY (if the server needs one).
+    """
+
+    name = "custom"
+
+    def complete(self, prompt, *, system="", images=None):
+        base = env("COMIC69_CUSTOM_BASE_URL", required=True).rstrip("/")
+        model = env("COMIC69_CUSTOM_MODEL", required=True)
+        key = env("COMIC69_CUSTOM_API_KEY") or "none"
+        content: list[dict] = [{"type": "text", "text": prompt}]
+        for p in images or []:
+            mime, data = b64_image(p)
+            content.append({"type": "image_url", "image_url": {"url": f"data:{mime};base64,{data}"}})
+        messages = ([{"role": "system", "content": system}] if system else []) + [
+            {"role": "user", "content": content}
+        ]
+        r = http("POST", f"{base}/chat/completions", headers={"Authorization": f"Bearer {key}"},
+                 json={"model": model, "messages": messages})
+        return r.json()["choices"][0]["message"]["content"] or ""
+
+
 class Anthropic(LLMProvider):
     """Anthropic Messages API. Env: ANTHROPIC_API_KEY, COMIC69_ANTHROPIC_MODEL (default claude-sonnet-5-5)."""
 
@@ -118,5 +143,5 @@ class Command(LLMProvider):
         return res.stdout
 
 
-for _cls in (OpenAIChat, Anthropic, Gemini, Command):
+for _cls in (OpenAIChat, Custom, Anthropic, Gemini, Command):
     register_llm(_cls.name, _cls)

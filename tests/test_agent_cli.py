@@ -1,0 +1,59 @@
+"""Subscription AI tools (Claude Code, Codex, Gemini CLI, OpenCode) are driven read-only."""
+import json
+import os
+import stat
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+from comic69.providers import auto_llm, llm_provider
+from comic69.providers.agent_cli import detected
+
+FAKE = r'''#!{py}
+import json, os, sys
+args = sys.argv[1:]
+stdin = "" if sys.stdin.isatty() else sys.stdin.read()
+ans = json.dumps({{"args": args, "stdin": stdin, "files": sorted(os.listdir("."))}})
+if args[:1] == ["exec"]:
+    open(args[args.index("-o") + 1], "w").write(ans)
+    print("noise from the tool")
+else:
+    print(ans)
+'''
+
+
+def fake_bin(tmp_path, name):
+    p = tmp_path / name
+    p.write_text(FAKE.format(py=sys.executable))
+    p.chmod(p.stat().st_mode | stat.S_IEXEC)
+    return str(p)
+
+
+def test_each_tool_gets_prompt_and_images(tmp_path, monkeypatch):
+    img = tmp_path / "page.png"
+    Image.new("RGB", (10, 10)).save(img)
+    for name, prefix in (("claude-code", "CLAUDE_CODE"), ("codex", "CODEX"), ("gemini-cli", "GEMINI_CLI"), ("opencode", "OPENCODE")):
+        monkeypatch.setenv(f"COMIC69_{prefix}_BIN", fake_bin(tmp_path, name))
+        out = json.loads(llm_provider(name).complete("Translate this", system="Be brief", images=[str(img)]))
+        assert "image1.png" in out["files"], name
+        if name == "opencode":
+            assert "prompt.md" in out["files"] and "-f" in out["args"]
+        else:
+            assert "Be brief" in out["stdin"] and "Translate this" in out["stdin"], name
+        # read-only modes
+        if name == "codex":
+            assert out["args"][out["args"].index("-s") + 1] == "read-only" and "-i" in out["args"]
+        if name == "gemini-cli":
+            assert "plan" in out["args"] and "@image1.png" in out["args"]
+        if name == "claude-code":
+            assert "Bash" in out["args"] and "image1.png" in out["stdin"]
+
+
+def test_auto_picks_installed_tool(tmp_path, monkeypatch):
+    assert auto_llm() is None
+    monkeypatch.setenv("COMIC69_GEMINI_CLI_BIN", fake_bin(tmp_path, "gemini"))
+    assert detected()["gemini-cli"] and auto_llm() == "gemini-cli"
+    monkeypatch.setenv("COMIC69_CUSTOM_BASE_URL", "http://localhost:11434/v1")
+    monkeypatch.setenv("COMIC69_CUSTOM_MODEL", "qwen3")
+    assert auto_llm() == "custom"

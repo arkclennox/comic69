@@ -24,6 +24,9 @@ Detailed, step-by-step instructions live in [`skills/`](skills/) in the Agent Sk
 - `comic69 status` shows where a comic stands. `comic69 providers` lists providers and targets.
 - **Secrets only come from environment variables** (or a git-ignored `.env`). Never write keys
   into `comic.yaml`, scripts, commits or chat. See `.env.example` for every variable.
+- Text AI can also come from a tool the user already has signed in on their computer
+  (`--provider claude-code|codex|gemini-cli|opencode`, found automatically) or their own model on an
+  OpenAI-compatible server (`--provider custom`, `COMIC69_CUSTOM_BASE_URL` + `COMIC69_CUSTOM_MODEL`).
 - **You can be the provider.** If no API key is set, do the creative step yourself:
   - write `chapters/NNN/chapter.yaml` directly instead of `script write`;
   - `panels prompts` gives JSON prompts + `save_to` paths; make the images with your own tools,

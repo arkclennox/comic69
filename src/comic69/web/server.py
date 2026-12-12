@@ -42,6 +42,8 @@ SETTINGS = {
     "COMIC69_A1111_URL": False, "COMIC69_IMAGE_CMD": False, "COMIC69_LLM_CMD": False,
     "COMIC69_INPAINT_CMD": False,
     "MANGATERS_URL": False, "MANGATERS_API_KEY": True,
+    "COMIC69_CUSTOM_BASE_URL": False, "COMIC69_CUSTOM_MODEL": False, "COMIC69_CUSTOM_API_KEY": True,
+    **{f"COMIC69_{t}_{x}": False for t in ("CLAUDE_CODE", "CODEX", "GEMINI_CLI", "OPENCODE") for x in ("BIN", "MODEL")},
 }
 
 
@@ -465,7 +467,10 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
             match parts:
                 case ["info"]:
                     get_target("folder")
-                    return {"version": __version__, "dir": str(ws.root), **available(), "targets": sorted(_TARGETS)}
+                    from ..providers import auto_image, auto_llm
+                    from ..providers.agent_cli import detected
+                    return {"version": __version__, "dir": str(ws.root), **available(), "targets": sorted(_TARGETS),
+                            "auto": {"image": auto_image(), "llm": auto_llm()}, "agents": detected()}
                 case ["update"] if m == "GET":
                     return check_update()
                 case ["update"] if m == "POST":
@@ -489,9 +494,10 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
                     title = (d.get("title") or "").strip()
                     if not title:
                         raise Comic69Error("Title is required")
-                    slug = slugify(title)
-                    if (ws.root / slug).exists():
-                        raise Comic69Error(f"A folder '{slug}' already exists")
+                    base = slug = slugify(title)
+                    n = 2
+                    while (ws.root / slug).exists():  # same title again: keep both comics
+                        slug, n = f"{base}-{n}", n + 1
                     p = init_project(ws.root / slug, title, d.get("language") or "en", d.get("format") or "webtoon")
                     for k in ("type", "synopsis"):
                         if d.get(k):
@@ -513,6 +519,12 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
                     p.data.update(d)
                     p.save()
                     return {"ok": True}
+                case ["projects", slug] if m == "DELETE":
+                    p = ws.project(slug)
+                    trash = ws.root / ".trash"
+                    trash.mkdir(exist_ok=True)
+                    shutil.move(str(p.root), str(trash / f"{p.root.name}-{int(time.time())}"))
+                    return {"ok": True, "trash": str(trash)}
                 case ["projects", slug, "file"]:
                     p = ws.project(slug)
                     self.send_file(safe_path(p.root, q["path"]))
@@ -573,7 +585,11 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
                 case ["projects", slug, "chapters"] if m == "POST":
                     p = ws.project(slug)
                     d = self.jbody()
-                    ch = p.new_chapter(float(d["number"]), d.get("title", ""), int(d.get("pages", 1)))
+                    num = d.get("number")
+                    if num in (None, ""):
+                        nums = [float(load_yaml(x / "chapter.yaml").get("number", 0) or 0) for x in p.chapter_dirs()]
+                        num = int(max(nums, default=0)) + 1
+                    ch = p.new_chapter(float(num), d.get("title", ""), int(d.get("pages", 1)))
                     if d.get("kind") == "images":
                         ch.data["kind"] = "images"
                         ch.data["pages"] = []

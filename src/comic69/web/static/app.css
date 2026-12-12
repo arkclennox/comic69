@@ -84,3 +84,12 @@ details summary { cursor: pointer; color: var(--muted); font-size: .85rem; margi
 .tile.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .tile b { font-size: 1.02rem; }
 .tile-icon { font-size: 1.6rem; }
+.steps a { counter-increment: none; }
+.step-hint { margin-top: -8px; }
+.next-step { display: flex; justify-content: flex-end; margin: 20px 0 40px; }
+.btn.small { padding: 5px 12px; font-size: .82rem; }
+.list-item a.grow { color: var(--text); gap: 12px; }
+.hint.warn { color: var(--text, #eee); border: 1px solid #F5C76B; background: rgba(245,199,107,.08); }
+.agent-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line, #2a2a2a); }
+.agent-row b { min-width: 230px; } .agent-row:last-child { border-bottom: 0; }
+.sub { margin-top: 18px; } .sub h3 { font-size: 1rem; margin: 0 0 6px; }

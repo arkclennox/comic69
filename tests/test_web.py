@@ -134,3 +134,16 @@ def test_zip_upload_to_image_chapter(ui):
             z.writestr(n, png())
     ch = call("POST", f"projects/{slug}/chapters/1/page-image?name=c.cbz", data=buf.getvalue())
     assert [p["panels"][0]["id"] for p in ch["data"]["pages"]] == ["p1-1", "p2-1", "p3-1"]
+
+
+def test_delete_comic_and_chapter(ui):
+    call, wait, ws, s, base = ui
+    slug = call("POST", "projects", json={"title": "Hapus Saya"})["slug"]
+    call("POST", f"projects/{slug}/chapters", json={"title": "Satu"})
+    chs = call("GET", f"projects/{slug}")["chapters"]
+    call("DELETE", f"projects/{slug}/chapters/{chs[0]['number']}")
+    assert call("GET", f"projects/{slug}")["chapters"] == []
+    call("DELETE", f"projects/{slug}")
+    assert all(p["slug"] != slug for p in call("GET", "projects")["projects"])
+    assert any((ws.root / ".trash").iterdir())  # kept, not destroyed
+    assert s.delete(base + "projects/../etc").status_code != 200

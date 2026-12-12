@@ -45,7 +45,15 @@ Privacy & Security** and click **Open Anyway**.
 In the web app you create comics and characters, write the script with forms (or let AI draft it),
 upload your own drawings or generate panels with AI, preview pages, translate (scripts or finished
 pages) and publish to Mangaters. Put API keys in **Settings**; they are stored in `~/comic69/.env`
-on your computer. Comics are kept in `~/comic69/` (change with `comic69 ui --dir`).
+on your computer.
+
+**No API key? Use a plan you already pay for.** If Claude Code, Codex (ChatGPT), Gemini CLI or
+OpenCode is installed and signed in on your computer, comic69 finds it and uses it for the text work
+(script, translation, reading text on pages), read-only, in an empty temporary folder. Usage counts
+against your own plan, under that tool's terms; on a shared server use API keys instead. You can also
+point it at your own model on any OpenAI-compatible server (Ollama, LM Studio, OpenRouter...).
+These are text only: AI pictures still need an image API key, Stable Diffusion on your computer, or
+your own art. Comics are kept in `~/comic69/` (change with `comic69 ui --dir`).
 
 The app listens only on your own computer. To run it on a server later: set `COMIC69_UI_PASSWORD`,
 run `comic69 ui --host 0.0.0.0 --no-browser --dir /data/comics`, and put it behind HTTPS
@@ -112,7 +120,7 @@ comic69 translate images ./raw-chapter --from ko --to id --provider gemini --out
 | Kind | Built in | Choose with |
 |---|---|---|
 | Image | `placeholder`, `openai`, `gemini`, `replicate`, `a1111`, `command` | `--provider`, `COMIC69_IMAGE_PROVIDER`, `image_provider:` in comic.yaml |
-| LLM (script, translation, reading pages) | `openai` (+ any OpenAI-compatible server: OpenRouter, Ollama, LM Studio...), `anthropic`, `gemini`, `command` (pipe to any CLI) | `--provider`, `COMIC69_LLM_PROVIDER` |
+| LLM (script, translation, reading pages) | `anthropic`, `openai`, `gemini`; `custom` (any OpenAI-compatible server: Ollama, LM Studio, OpenRouter...); installed subscription tools `claude-code`, `codex`, `gemini-cli`, `opencode`; `command` (pipe to any CLI) | `--provider`, `COMIC69_LLM_PROVIDER` |
 | Text detection | vision LLM, local RT-DETR detector, your agent | `--detector llm/local/agent` |
 | Inpainting | blur (built in), any command | `COMIC69_INPAINT_CMD` |
 | Publish | `mangaters`, `folder`, `cbz` | `--target`, `publish.target` |

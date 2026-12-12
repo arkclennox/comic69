@@ -64,14 +64,16 @@ def cmd_status(args):
 
 
 def cmd_providers(args):
-    from .providers import available
+    from .providers import auto_image, auto_llm, available
+    from .providers.agent_cli import detected
     from .targets import _TARGETS, get_target
 
     try:
         get_target("folder")
     except Comic69Error:
         pass
-    _print_json({**available(), "targets": sorted(_TARGETS)})
+    _print_json({**available(), "targets": sorted(_TARGETS), "installed_ai_tools": detected(),
+                 "default": {"image": auto_image(), "llm": auto_llm()}})
 
 
 # ---------------- characters ----------------

@@ -48,6 +48,14 @@ pratinjau, menerjemahkan (naskah maupun halaman yang sudah jadi), dan menerbitka
 Kunci API diisi di menu **Pengaturan** dan disimpan di `~/comic69/.env` di komputer Anda sendiri.
 Komik disimpan di folder `~/comic69/`.
 
+**Tidak punya kunci API? Pakai langganan yang sudah Anda bayar.** Kalau Claude Code, Codex (ChatGPT),
+Gemini CLI atau OpenCode sudah terpasang dan login di komputer Anda, comic69 otomatis menemukannya dan
+memakainya untuk pekerjaan teks (naskah, terjemahan, membaca teks di halaman), hanya-baca, di folder
+sementara yang kosong. Pemakaiannya masuk ke paket langganan Anda dan mengikuti aturan alat itu; untuk
+server bersama, pakai kunci API. Bisa juga memakai model sendiri lewat server yang mendukung format
+OpenAI (Ollama, LM Studio, OpenRouter, dll.). Semua ini hanya untuk teks: gambar AI tetap butuh kunci
+API gambar, Stable Diffusion di komputer sendiri, atau gambar karya Anda.
+
 Aplikasi ini hanya bisa dibuka dari komputer Anda sendiri. Untuk memindahkannya ke server nanti:
 isi `COMIC69_UI_PASSWORD`, jalankan `comic69 ui --host 0.0.0.0 --no-browser --dir /data/comics`,
 lalu pasang HTTPS di depannya (misalnya Caddy atau nginx).

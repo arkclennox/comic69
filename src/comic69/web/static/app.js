@@ -4,7 +4,30 @@
 // ---------------- i18n ----------------
 const T = {
   id: {
+    "ai.title": "AI untuk teks (naskah, terjemahan, membaca teks di halaman)",
+    "ai.default": "AI teks yang dipakai", "ai.plans": "Pakai langganan yang sudah Anda punya",
+    "ai.plans.hint": "Tanpa kunci API. comic69 menjalankan alat ini di komputer Anda, jadi pemakaiannya masuk ke paket langganan Anda (Claude Pro/Max, ChatGPT, akun Google, dll.). Pasang alatnya dan login sekali, lalu klik Periksa lagi.",
+    "ai.installed": "Terpasang", "ai.missing": "Belum terpasang", "ai.install": "Cara pasang", "ai.recheck": "Periksa lagi",
+    "ai.custom": "Model sendiri (Ollama, LM Studio, OpenRouter, dll.)",
+    "ai.custom.hint": "Semua server yang mendukung format OpenAI. Pilih contoh di bawah untuk mengisi alamatnya, lalu tulis nama modelnya.",
+    "ai.custom.url": "Alamat server", "ai.custom.model": "Nama model", "ai.custom.key": "Kunci (kalau server meminta)",
+    "ai.keys": "Atau pakai kunci API", "img.title": "Gambar AI",
+    "img.hint": "Langganan di atas hanya untuk teks, tidak bisa membuat gambar di sini. Untuk gambar, pakai kunci API (Gemini, OpenAI, Replicate), Stable Diffusion di komputer sendiri, atau unggah gambar karya Anda. Kunci OpenAI dan Gemini di atas juga dipakai untuk gambar.",
+    "img.default": "Sumber gambar yang dipakai", "ai.using": "AI teks: {x}. Bisa diganti di Pengaturan.",
+    "ai.none": "Belum ada AI teks. Pasang Claude Code, Codex, Gemini CLI atau OpenCode, isi kunci API, atau pakai model sendiri.",
+    "ai.setup": "Atur AI",
     "nav.comics": "Komik", "nav.settings": "Pengaturan",
+    "del.comic": "Hapus komik \"{x}\" beserta semua chapter dan gambarnya? File dipindah ke folder .trash di folder comic69, jadi masih bisa dikembalikan.",
+    "del.comicBtn": "Hapus komik", "del.chapter": "Hapus chapter {x}? File dipindah ke folder .trash di dalam folder komik.", "del.chapterBtn": "Hapus chapter",
+    "del.done": "Dihapus", "ch.kindImages": "halaman jadi", "step.next": "Lanjut",
+    "step.script": "Tulis cerita chapter ini: tiap halaman berisi panel, tiap panel berisi gambaran adegan dan balon kata. Bisa dibuatkan AI lewat tombol ✨ di atas. Jangan lupa Simpan.",
+    "step.art": "Isi gambar tiap panel: buat dengan AI, unggah gambar sendiri, atau tempel URL.",
+    "step.preview": "Lihat hasil halaman lengkap dengan balon kata. Kalau ada yang kurang pas, kembali ke langkah 1.",
+    "step.translate": "Opsional: terjemahkan ke bahasa lain. Periksa hasilnya sebelum disimpan.",
+    "step.publish": "Unduh hasil ke komputer (ZIP, CBZ, PDF) atau terbitkan ke Mangaters.",
+    "step.pages": "Unggah halaman komik yang sudah jadi (gambar, ZIP, atau CBZ), urut dari halaman pertama.",
+    "prov.auto": "Otomatis", "prov.autoNone": "Otomatis (belum ada kunci AI, isi di Pengaturan)",
+    "err.nokey": "Kunci API untuk AI ini belum diisi.", "err.badkey": "Kunci API ditolak. Periksa lagi kuncinya.", "err.quota": "Kuota atau batas pemakaian AI habis. Coba lagi nanti atau periksa tagihan akun AI Anda.",
     "home.hello": "Mau bikin apa hari ini?", "home.sub": "Pilih salah satu. Semua fitur juga tersedia di dalam setiap komik.",
     "home.new": "Buat komik baru", "home.new.d": "Tulis naskah sendiri, lalu isi gambarnya dengan AI atau karya Anda.",
     "home.ai": "Naskah dari ide (AI)", "home.ai.d": "Tulis idenya, AI menyusun halaman, panel, dan dialog.",
@@ -14,8 +37,8 @@ const T = {
     "home.settings": "Pengaturan & kunci API", "home.settings.d": "OpenAI, Gemini, Claude, Replicate, Mangaters, pembaruan.",
     "home.ai.ph": "Seorang gadis menemukan pedang yang bisa bicara di pasar malam...", "home.ai.hint": "Butuh kunci API AI teks di Pengaturan.",
     "home.own.files": "Gambar karya Anda (satu gambar = satu panel, urut sesuai nama file)", "home.files": "file dipilih", "home.needFiles": "Pilih file gambar dulu.",
-    "home.tr.files": "Halaman komik (beberapa gambar, atau satu file ZIP/CBZ)", "home.tr.hint": "Setelah diunggah, klik \"Terjemahkan halaman\". Butuh kunci API AI vision di Pengaturan.",
-    "home.tr.go": "Unggah & lanjut", "home.export.pick": "Pilih komik di bawah, buka chapter-nya, lalu tab \"Ekspor & Terbit\".", "home.export.none": "Belum ada komik. Buat atau unggah satu dulu.",
+    "home.tr.files": "Halaman komik (beberapa gambar, atau satu file ZIP/CBZ)", "home.tr.hint": "Setelah diunggah, klik \"Terjemahkan halaman\". Butuh AI yang bisa membaca gambar.",
+    "home.tr.go": "Unggah & lanjut", "home.export.pick": "Pilih komik di bawah, buka chapter-nya, lalu langkah \"Simpan & Terbit\".", "home.export.none": "Belum ada komik. Buat atau unggah satu dulu.",
     "home.title": "Komik saya", "home.empty": "Belum ada komik. Mulai dari salah satu pilihan di atas.",
     "home.new": "Komik baru", "f.title": "Judul", "f.language": "Bahasa naskah", "f.format": "Format",
     "f.type": "Jenis", "f.status": "Status", "f.alt": "Judul alternatif", "f.author": "Penulis", "f.artist": "Ilustrator",
@@ -23,13 +46,13 @@ const T = {
     "f.negative": "Hindari di gambar (untuk AI)", "f.imageProvider": "Sumber gambar AI bawaan", "f.cover": "Sampul",
     "f.slug": "ID / slug di Mangaters", "f.uppercase": "Teks balon huruf besar semua",
     "create": "Buat", "save": "Simpan", "saved": "Tersimpan", "delete": "Hapus", "cancel": "Batal", "upload": "Unggah",
-    "chapters": "chapter", "tab.info": "Info", "tab.characters": "Karakter", "tab.chapters": "Chapter",
+    "chapters": "chapter", "tab.info": "Info komik", "tab.characters": "Karakter", "tab.chapters": "Chapter",
     "ch.new": "Chapter baru", "ch.number": "Nomor", "ch.pages": "Jumlah halaman awal", "ch.kind": "Jenis chapter",
     "ch.kind.script": "Saya buat sendiri (naskah + gambar)", "ch.kind.images": "Halaman komik yang sudah jadi (untuk diterjemahkan/diterbitkan)",
     "ch.empty": "Belum ada chapter.", "ch.open": "Buka",
     "char.add": "Tambah karakter", "char.id": "ID (huruf kecil, tanpa spasi)", "char.name": "Nama", "char.desc": "Deskripsi penampilan",
     "char.ref": "Gambar referensi", "char.gen": "Buat referensi dengan AI", "char.none": "Belum ada karakter. Karakter membantu AI menggambar wajah yang konsisten.",
-    "tab.script": "Naskah", "tab.art": "Gambar", "tab.preview": "Pratinjau", "tab.translate": "Terjemahan", "tab.publish": "Ekspor & Terbit", "tab.pages": "Halaman",
+    "tab.script": "Naskah", "tab.art": "Gambar", "tab.preview": "Pratinjau", "tab.translate": "Terjemahan", "tab.publish": "Simpan & Terbit", "tab.pages": "Halaman",
     "sc.ai": "Buat draf naskah dengan AI", "sc.idea": "Ide cerita chapter ini", "sc.pagesN": "Jumlah halaman", "sc.panels": "Panel per halaman",
     "sc.write": "Tulis naskah", "sc.overwrite": "Naskah yang ada akan diganti. Lanjutkan?", "sc.chTitle": "Judul chapter",
     "sc.page": "Halaman", "sc.layout": "Susunan baris (mis. 1,2 = 1 panel lalu 2 panel)", "sc.panel": "Panel",
@@ -68,7 +91,30 @@ const T = {
     "act.translate_images": "Menerjemahkan halaman", "act.publish": "Menerbitkan",
   },
   en: {
+    "ai.title": "AI for text (script, translation, reading text on pages)",
+    "ai.default": "Text AI to use", "ai.plans": "Use a subscription you already have",
+    "ai.plans.hint": "No API key. comic69 runs these tools on your computer, so usage counts against your own plan (Claude Pro/Max, ChatGPT, Google account, etc.). Install the tool and sign in once, then click Check again.",
+    "ai.installed": "Installed", "ai.missing": "Not installed", "ai.install": "How to install", "ai.recheck": "Check again",
+    "ai.custom": "Your own model (Ollama, LM Studio, OpenRouter, etc.)",
+    "ai.custom.hint": "Any OpenAI-compatible server. Pick an example below to fill in the address, then type the model name.",
+    "ai.custom.url": "Server address", "ai.custom.model": "Model name", "ai.custom.key": "Key (if the server asks for one)",
+    "ai.keys": "Or use API keys", "img.title": "AI pictures",
+    "img.hint": "The subscriptions above are text only and can't make pictures here. For pictures use an API key (Gemini, OpenAI, Replicate), Stable Diffusion on this computer, or upload your own art. The OpenAI and Gemini keys above are used for pictures too.",
+    "img.default": "Picture source to use", "ai.using": "Text AI: {x}. Change it in Settings.",
+    "ai.none": "No text AI yet. Install Claude Code, Codex, Gemini CLI or OpenCode, add an API key, or use your own model.",
+    "ai.setup": "Set up AI",
     "nav.comics": "Comics", "nav.settings": "Settings",
+    "del.comic": "Delete comic \"{x}\" with all its chapters and images? Files move to the .trash folder inside your comic69 folder, so you can restore them.",
+    "del.comicBtn": "Delete comic", "del.chapter": "Delete chapter {x}? Files move to a .trash folder inside the comic folder.", "del.chapterBtn": "Delete chapter",
+    "del.done": "Deleted", "ch.kindImages": "finished pages", "step.next": "Next",
+    "step.script": "Write this chapter's story: each page has panels, each panel has a scene description and balloons. AI can draft it with the ✨ button above. Remember to Save.",
+    "step.art": "Fill every panel with a picture: generate with AI, upload your own, or paste a URL.",
+    "step.preview": "See the finished pages with balloons. If something is off, go back to step 1.",
+    "step.translate": "Optional: translate into another language. Check the result before saving.",
+    "step.publish": "Download the result (ZIP, CBZ, PDF) or publish to Mangaters.",
+    "step.pages": "Upload the finished comic pages (images, ZIP or CBZ), first page first.",
+    "prov.auto": "Automatic", "prov.autoNone": "Automatic (no AI key yet, add one in Settings)",
+    "err.nokey": "This AI has no API key yet.", "err.badkey": "The API key was rejected. Check it again.", "err.quota": "AI quota or rate limit reached. Try later or check your AI account billing.",
     "home.hello": "What do you want to make today?", "home.sub": "Pick one. Every feature is also available inside each comic.",
     "home.new": "New comic", "home.new.d": "Write your own script, then fill the art with AI or your own drawings.",
     "home.ai": "Script from an idea (AI)", "home.ai.d": "Describe the idea; AI lays out pages, panels and dialogue.",
@@ -78,8 +124,8 @@ const T = {
     "home.settings": "Settings & API keys", "home.settings.d": "OpenAI, Gemini, Claude, Replicate, Mangaters, updates.",
     "home.ai.ph": "A girl finds a talking sword in the night market...", "home.ai.hint": "Needs a text AI API key in Settings.",
     "home.own.files": "Your artwork (one image = one panel, ordered by file name)", "home.files": "files selected", "home.needFiles": "Choose image files first.",
-    "home.tr.files": "Comic pages (several images, or one ZIP/CBZ file)", "home.tr.hint": "After uploading, click \"Translate pages\". Needs a vision AI API key in Settings.",
-    "home.tr.go": "Upload & continue", "home.export.pick": "Pick a comic below, open its chapter, then the \"Export & Publish\" tab.", "home.export.none": "No comics yet. Create or upload one first.",
+    "home.tr.files": "Comic pages (several images, or one ZIP/CBZ file)", "home.tr.hint": "After uploading, click \"Translate pages\". Needs an AI that can read images.",
+    "home.tr.go": "Upload & continue", "home.export.pick": "Pick a comic below, open its chapter, then the \"Save & Publish\" step.", "home.export.none": "No comics yet. Create or upload one first.",
     "home.title": "My comics", "home.empty": "No comics yet. Start with one of the options above.",
     "home.new": "New comic", "f.title": "Title", "f.language": "Script language", "f.format": "Format",
     "f.type": "Type", "f.status": "Status", "f.alt": "Alternative title", "f.author": "Writer", "f.artist": "Artist",
@@ -93,7 +139,7 @@ const T = {
     "ch.empty": "No chapters yet.", "ch.open": "Open",
     "char.add": "Add character", "char.id": "ID (lowercase, no spaces)", "char.name": "Name", "char.desc": "Appearance",
     "char.ref": "Reference image", "char.gen": "Make reference with AI", "char.none": "No characters yet. Characters help AI draw consistent faces.",
-    "tab.script": "Script", "tab.art": "Art", "tab.preview": "Preview", "tab.translate": "Translate", "tab.publish": "Export & Publish", "tab.pages": "Pages",
+    "tab.script": "Script", "tab.art": "Art", "tab.preview": "Preview", "tab.translate": "Translate", "tab.publish": "Save & Publish", "tab.pages": "Pages",
     "sc.ai": "Draft the script with AI", "sc.idea": "Idea for this chapter", "sc.pagesN": "Pages", "sc.panels": "Panels per page",
     "sc.write": "Write script", "sc.overwrite": "This replaces the current script. Continue?", "sc.chTitle": "Chapter title",
     "sc.page": "Page", "sc.layout": "Rows (e.g. 1,2 = 1 panel then 2)", "sc.panel": "Panel",
@@ -193,6 +239,38 @@ function filePicker(accept, multiple, onPick, label) {
 const langOptions = (extra) => [...(extra || []), ...Object.entries(LANGS)];
 const parsePair = (s) => { const p = String(s || "").split(",").map((x) => parseFloat(x)); return p.length === 2 && p.every((x) => !isNaN(x)) ? p : undefined; };
 
+// ---------------- provider choices ----------------
+const PLABEL = {
+  placeholder: { id: "Contoh abu-abu (gratis, untuk uji tata letak)", en: "Grey sample (free, for testing layout)" },
+  openai: { id: "OpenAI (GPT)", en: "OpenAI (GPT)" }, gemini: { id: "Google Gemini", en: "Google Gemini" },
+  anthropic: { id: "Claude (Anthropic)", en: "Claude (Anthropic)" }, replicate: { id: "Replicate (Flux, dll.)", en: "Replicate (Flux, etc.)" },
+  a1111: { id: "Stable Diffusion di komputer sendiri", en: "Stable Diffusion on this computer" },
+  command: { id: "Program sendiri (lanjutan)", en: "Your own program (advanced)" },
+  "claude-code": { id: "Claude Code (langganan Claude)", en: "Claude Code (Claude plan)" },
+  codex: { id: "Codex (langganan ChatGPT)", en: "Codex (ChatGPT plan)" },
+  "gemini-cli": { id: "Gemini CLI (akun Google)", en: "Gemini CLI (Google account)" },
+  opencode: { id: "OpenCode", en: "OpenCode" },
+  custom: { id: "Model sendiri (Ollama, OpenRouter, dll.)", en: "Your own model (Ollama, OpenRouter, etc.)" },
+};
+const AGENT_URL = { "claude-code": "https://claude.com/claude-code", codex: "https://developers.openai.com/codex", "gemini-cli": "https://geminicli.com", opencode: "https://opencode.ai" };
+function aiStatus() {
+  const auto = (INFO.auto || {}).llm;
+  if (auto) return el("div", { class: "hint" }, t("ai.using").replace("{x}", plabel(auto)));
+  return el("div", { class: "hint warn" }, t("ai.none"), " ", el("a", { href: "#/settings" }, t("ai.setup") + " →"));
+}
+const plabel = (n) => (PLABEL[n] && PLABEL[n][LANG]) || n;
+function providerSelect(kind, value) {
+  const auto = (INFO.auto || {})[kind];
+  const autoLabel = auto ? `${t("prov.auto")}: ${plabel(auto)}` : t("prov.autoNone");
+  return select([["", autoLabel], ...INFO[kind].map((n) => [n, plabel(n)])], value || "");
+}
+function friendlyError(msg) {
+  if (/is not set|No AI text provider|No LLM provider/i.test(msg || "")) return t("err.nokey");
+  if (/HTTP 401|HTTP 403|invalid.*key|Incorrect API key/i.test(msg || "")) return t("err.badkey");
+  if (/HTTP 429|quota|rate limit/i.test(msg || "")) return t("err.quota");
+  return null;
+}
+
 // ---------------- jobs ----------------
 function runJob(slug, num, action, params, onDone) {
   return api("POST", `projects/${slug}/chapters/${num}/run`, { action, params }).then(({ job }) => watchJob(job, onDone, `${t("act." + action)} · Ch ${num}`));
@@ -210,6 +288,7 @@ function watchJob(id, onDone, label) {
         el("b", { class: "grow" }, label || j.title || ""),
         el("span", { class: j.status === "error" ? "bad" : j.status === "done" ? "ok" : "muted" }, t("job." + j.status) || j.status),
         j.status !== "running" ? el("button", { class: "ghost small", onclick: () => box.remove() }, t("close")) : null),
+      j.error && friendlyError(j.error) ? el("div", { class: "bad" }, friendlyError(j.error), " ", el("a", { href: "#/settings" }, t("nav.settings") + " →")) : null,
       j.error ? el("div", { class: "bad small" }, j.error) : null,
       (j.log || []).length && j.status !== "done" ? el("pre", {}, j.log.join("\n")) : null].filter(Boolean));
     if (j.status === "running") return setTimeout(tick, 1000);
@@ -226,7 +305,7 @@ async function route() {
   try {
     if (parts[0] === "settings") return await viewSettings();
     if (parts[0] === "p" && parts[2] === "c") return await viewChapter(parts[1], parts[3], parts[4] || "");
-    if (parts[0] === "p") return await viewProject(parts[1], parts[2] || "info");
+    if (parts[0] === "p") return await viewProject(parts[1], parts[2] || "chapters");
     return await viewHome();
   } catch (e) {
     $app().replaceChildren(el("div", { class: "card bad" }, e.message));
@@ -277,12 +356,14 @@ async function viewHome() {
     }
     if (HOME_MODE === "ai") {
       const idea = el("textarea", { placeholder: t("home.ai.ph") }), pages = el("input", { type: "number", value: 3, min: 1 });
-      card = [basic, field(t("sc.idea"), idea), el("div", { class: "fields" }, field(t("sc.pagesN"), pages)), el("div", { class: "hint" }, t("home.ai.hint")),
+      card = [basic, field(t("sc.idea"), idea), el("div", { class: "fields" }, field(t("sc.pagesN"), pages)), aiStatus(),
         el("button", { onclick: safe(async (ev) => {
+          if (!(INFO.auto || {}).llm) { location.hash = "#/settings"; return; }
           ev.currentTarget.disabled = true;
           const slug = await createComic(f, { synopsis: idea.value });
           await api("POST", `projects/${slug}/chapters`, { number: 1, title: "", pages: 1 });
-          await runJob(slug, 1, "script", { idea: idea.value, pages: pages.value }, () => go(slug, "script"));
+          go(slug, "script");  // open the chapter right away; it fills in when the AI is done
+          await runJob(slug, 1, "script", { idea: idea.value, pages: pages.value }, () => route());
         }) }, t("sc.write"))];
     }
     if (HOME_MODE === "own") {
@@ -312,7 +393,7 @@ async function viewHome() {
       card = [el("div", { class: "fields" }, field(t("f.title"), f.title), field(t("tr.from"), f.language), field(t("tr.to"), to), field(t("f.type"), f.type)),
         el("label", {}, t("home.tr.files")),
         el("div", { class: "row" }, filePicker("image/*,.zip,.cbz", true, (fs) => { files = fs.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); count.textContent = `${files.length} ${t("home.files")}`; }, "＋ " + t("upload")), count),
-        el("div", { class: "hint" }, t("home.tr.hint")),
+        el("div", { class: "hint" }, t("home.tr.hint")), aiStatus(),
         el("button", { onclick: safe(async (ev) => {
           if (!files.length) throw new Error(t("home.needFiles"));
           ev.currentTarget.disabled = true;
@@ -348,8 +429,13 @@ async function viewProject(slug, tab) {
   const d = P.data;
   const base = `#/p/${encodeURIComponent(slug)}`;
   const body = el("div");
-  $app().replaceChildren(el("div", { class: "crumbs" }, el("a", { href: "#/" }, t("nav.comics"))), el("h1", {}, d.title),
-    tabs(base, [["info", t("tab.info")], ["characters", t("tab.characters")], ["chapters", t("tab.chapters")]], tab), body);
+  $app().replaceChildren(el("div", { class: "crumbs" }, el("a", { href: "#/" }, "← " + t("nav.comics"))),
+    el("div", { class: "row" }, el("h1", { class: "grow" }, d.title),
+      el("button", { class: "danger small", onclick: safe(async () => {
+        if (!confirm(t("del.comic").replace("{x}", d.title))) return;
+        await api("DELETE", "projects/" + encodeURIComponent(slug)); toast(t("del.done")); location.hash = "#/";
+      }) }, "🗑 " + t("del.comicBtn"))),
+    tabs(base, [["chapters", t("tab.chapters")], ["characters", t("tab.characters")], ["info", t("tab.info")]], tab), body);
 
   if (tab === "info") {
     const f = {};
@@ -366,7 +452,7 @@ async function viewProject(slug, tab) {
           field(t("f.author"), inp("author")), field(t("f.artist"), inp("artist")),
           field(t("f.language"), (f.language = select(langOptions(), d.language))),
           field(t("f.format"), (f.format = select([["webtoon", "Webtoon"], ["page", "Manga / page"]], d.format))),
-          field(t("f.imageProvider"), (f.image_provider = select(INFO.image, d.image_provider)))),
+          field(t("f.imageProvider"), (f.image_provider = providerSelect("image", d.image_provider === "placeholder" ? "" : d.image_provider)))),
           field(t("f.genres"), (f.genres = el("input", { value: (d.genres || []).join(", "), placeholder: "Action, Fantasy, Romance" }))),
           field(t("f.synopsis"), area("synopsis")), field(t("f.style"), area("style")), field(t("f.negative"), inp("negative")),
           el("label", { class: "check" }, (f.uppercase = el("input", { type: "checkbox", checked: d.uppercase })), t("f.uppercase")))),
@@ -413,8 +499,14 @@ async function viewProject(slug, tab) {
     const kind = select([["script", t("ch.kind.script")], ["images", t("ch.kind.images")]], "script");
     body.append(
       el("div", { class: "card", style: "padding:0" }, P.chapters.length ? P.chapters.map((c) =>
-        el("a", { class: "list-item", href: `${base}/c/${c.number}` }, el("b", {}, "Ch " + c.number), el("span", { class: "grow" }, c.title || ""),
-          el("span", { class: "small muted" }, `${c.pages} ${t("sc.page").toLowerCase()}${c.kind === "images" ? " · 🖼" : ""}`))) : el("p", { class: "muted", style: "padding:14px" }, t("ch.empty"))),
+        el("div", { class: "list-item" },
+          el("a", { class: "grow row", href: `${base}/c/${c.number}` }, el("b", {}, "Chapter " + c.number), el("span", { class: "grow", style: "color:var(--text)" }, c.title || ""),
+            el("span", { class: "small muted" }, `${c.pages} ${t("sc.page").toLowerCase()}${c.kind === "images" ? " · " + t("ch.kindImages") : ""}`)),
+          el("a", { class: "btn small", href: `${base}/c/${c.number}` }, t("ch.open")),
+          el("button", { class: "danger small", title: t("delete"), onclick: safe(async () => {
+            if (!confirm(t("del.chapter").replace("{x}", c.number))) return;
+            await api("DELETE", `projects/${slug}/chapters/${c.number}`); toast(t("del.done")); route();
+          }) }, "🗑"))) : el("p", { class: "muted", style: "padding:14px" }, t("ch.empty"))),
       el("div", { class: "card" }, el("h2", {}, t("ch.new")),
         el("div", { class: "fields" }, field(t("ch.number"), num), field(t("sc.chTitle"), title), field(t("ch.pages"), pages)),
         field(t("ch.kind"), kind), el("div", { class: "spacer" }),
@@ -432,13 +524,21 @@ async function viewChapter(slug, num, tab) {
   tab = tab || (isImages ? "pages" : "script");
   const base = `#/p/${encodeURIComponent(slug)}/c/${num}`;
   const body = el("div");
-  const tabList = isImages
-    ? [["pages", t("tab.pages")], ["translate", t("tab.translate")], ["publish", t("tab.publish")]]
-    : [["script", t("tab.script")], ["art", t("tab.art")], ["preview", t("tab.preview")], ["translate", t("tab.translate")], ["publish", t("tab.publish")]];
+  const steps = (isImages ? ["pages", "translate", "publish"] : ["script", "art", "preview", "translate", "publish"])
+    .map((k, i) => [k, `${i + 1}. ${t("tab." + k)}`]);
+  const idx = steps.findIndex(([k]) => k === tab);
+  const next = steps[idx + 1];
   $app().replaceChildren(
-    el("div", { class: "crumbs" }, el("a", { href: "#/" }, t("nav.comics")), " / ", el("a", { href: `#/p/${encodeURIComponent(slug)}/chapters` }, P.data.title)),
-    el("h1", {}, `Ch ${C.data.number}${C.data.title ? " · " + C.data.title : ""}`),
-    tabs(base, tabList, tab), body);
+    el("div", { class: "crumbs" }, el("a", { href: `#/p/${encodeURIComponent(slug)}/chapters` }, "← " + P.data.title)),
+    el("div", { class: "row" }, el("h1", { class: "grow" }, `Chapter ${C.data.number}${C.data.title ? " · " + C.data.title : ""}`),
+      el("button", { class: "danger small", onclick: safe(async () => {
+        if (!confirm(t("del.chapter").replace("{x}", C.data.number))) return;
+        await api("DELETE", `projects/${slug}/chapters/${num}`); toast(t("del.done")); location.hash = `#/p/${encodeURIComponent(slug)}/chapters`;
+      }) }, "🗑 " + t("del.chapterBtn"))),
+    el("div", { class: "tabs steps" }, steps.map(([k, label]) => el("a", { href: `${base}/${k}`, class: k === tab ? "on" : "" }, label))),
+    el("div", { class: "hint step-hint" }, t("step." + tab)),
+    body,
+    next ? el("div", { class: "next-step" }, el("a", { class: "btn", href: `${base}/${next[0]}` }, `${t("step.next")}: ${next[1]} →`)) : null);
   const ctx = { slug, num, P, C, body, base };
   ({ script: tabScript, art: tabArt, preview: tabPreview, translate: isImages ? tabTranslateImages : tabTranslate, publish: tabPublish, pages: tabPages }[tab] || tabScript)(ctx);
 }
@@ -452,7 +552,7 @@ function tabScript({ slug, num, P, C, body }) {
 
   const idea = el("textarea", { placeholder: "Rina menemukan pedang yang bisa bicara di pasar malam..." });
   const nPages = el("input", { type: "number", value: 3, min: 1 }), nPanels = el("input", { value: "3-5" });
-  const prov = select([["", "(" + t("set.defaults").toLowerCase() + ")"], ...INFO.llm], "");
+  const prov = providerSelect("llm", "");
   body.append(el("details", { class: "card", open: data.pages.length === 0 || undefined },
     el("summary", {}, el("b", {}, "✨ " + t("sc.ai"))),
     field(t("sc.idea"), idea), el("div", { class: "fields" }, field(t("sc.pagesN"), nPages), field(t("sc.panels"), nPanels), field(t("tr.provider"), prov)),
@@ -515,7 +615,7 @@ function tabScript({ slug, num, P, C, body }) {
 
 async function tabArt({ slug, num, P, C, body }) {
   const prompts = await api("GET", `projects/${slug}/chapters/${num}/prompts`).catch(() => ({}));
-  const prov = select(INFO.image, P.data.image_provider || "placeholder");
+  const prov = providerSelect("image", P.data.image_provider === "placeholder" ? "" : P.data.image_provider);
   const grid = el("div", { class: "grid" });
   const panels = [];
   (C.data.pages || []).forEach((pg, pi) => (pg.panels || []).forEach((pn, ki) => panels.push({ pn, label: `${pi + 1}.${ki + 1}` })));
@@ -563,7 +663,7 @@ function tabPreview({ slug, num, C, body }) {
 
 function tabTranslate({ slug, num, C, body }) {
   const to = select(langOptions().filter(([v]) => v !== C.language), C.translations[0] || (C.language === "en" ? "id" : "en"));
-  const prov = select([["", "(" + t("set.defaults").toLowerCase() + ")"], ...INFO.llm], "");
+  const prov = providerSelect("llm", "");
   const table = el("div");
   const balloons = (C.data.pages || []).flatMap((p) => (p.panels || []).flatMap((pn) => pn.balloons || [])).filter((b) => String(b.text || "").trim());
   async function load() {
@@ -589,7 +689,7 @@ function tabTranslate({ slug, num, C, body }) {
 function tabTranslateImages({ slug, num, C, body }) {
   const to = select(langOptions().filter(([v]) => v !== C.language), sessionStorage.getItem("c69to") || C.translations[0] || Object.keys(C.rendered).find((l) => l !== C.language) || "id");
   const from = select(langOptions(), C.language);
-  const prov = select([["", "(" + t("set.defaults").toLowerCase() + ")"], ...INFO.llm], "");
+  const prov = providerSelect("llm", "");
   const det = select([["llm", t("tr.det.llm")], ["local", t("tr.det.local")]], "llm");
   const rtl = el("input", { type: "checkbox" });
   const area = el("div");
@@ -703,25 +803,45 @@ async function viewSettings() {
     el("div", { class: "row" }, (inputs[k] = el("input", { type: "password", class: "grow", placeholder: S[k].set ? "••••••••" : "", autocomplete: "off" })),
       S[k].set ? el("button", { class: "danger small", onclick: safe(async () => { await api("PUT", "settings", { [k]: "" }); route(); }) }, t("set.clear")) : null));
   const plain = (k, label, ph) => field(label, (inputs[k] = el("input", { value: S[k].value || "", placeholder: ph || "" })));
-  const sel = (k, label, opts) => field(label, (inputs[k] = select([["", "-"], ...opts], S[k].value)));
+  const sel = (k, label, opts, kind) => {
+    const auto = (INFO.auto || {})[kind];
+    const first = auto && !S[k].value ? `${t("prov.auto")}: ${plabel(auto)}` : t("prov.auto");
+    return field(label, (inputs[k] = select([["", first], ...opts], S[k].value)));
+  };
+  const agents = INFO.agents || {};
+  const agentRows = Object.keys(AGENT_URL).map((n) => el("div", { class: "agent-row" }, el("b", {}, plabel(n)),
+    el("span", { class: agents[n] ? "ok" : "muted" }, agents[n] ? "✓ " + t("ai.installed") : t("ai.missing")),
+    agents[n] ? null : el("a", { href: AGENT_URL[n], target: "_blank", rel: "noopener" }, t("ai.install") + " ↗")));
+  const presets = [["Ollama", "http://localhost:11434/v1", "qwen3"], ["LM Studio", "http://localhost:1234/v1", ""], ["OpenRouter", "https://openrouter.ai/api/v1", "deepseek/deepseek-chat"]];
+  const customUrl = plain("COMIC69_CUSTOM_BASE_URL", t("ai.custom.url"), "http://localhost:11434/v1");
+  const customModel = plain("COMIC69_CUSTOM_MODEL", t("ai.custom.model"), "qwen3");
   $app().replaceChildren(el("h1", {}, t("set.title")), updateCard(), el("div", { class: "hint" }, t("set.hint"), el("br"), t("set.folder") + ": ", el("code", {}, INFO.dir || "")),
-    el("div", { class: "card" }, el("h2", {}, t("set.defaults")), el("div", { class: "fields" },
-      sel("COMIC69_IMAGE_PROVIDER", t("set.image"), INFO.image), sel("COMIC69_LLM_PROVIDER", t("set.llm"), INFO.llm))),
-    el("div", { class: "card" }, el("h2", {}, "API"), el("div", { class: "fields" },
-      secret("OPENAI_API_KEY", "OpenAI API key"), secret("GEMINI_API_KEY", "Google Gemini API key"),
-      secret("ANTHROPIC_API_KEY", "Anthropic API key"), secret("REPLICATE_API_TOKEN", "Replicate API token"))),
+    el("div", { class: "card" }, el("h2", {}, t("ai.title")),
+      el("div", { class: "fields" }, sel("COMIC69_LLM_PROVIDER", t("ai.default"), INFO.llm.map((n) => [n, plabel(n)]), "llm")),
+      el("div", { class: "sub" }, el("h3", {}, t("ai.plans")), el("div", { class: "muted small" }, t("ai.plans.hint")), ...agentRows,
+        el("button", { class: "ghost small", onclick: safe(async () => { INFO = await api("GET", "info"); route(); }) }, t("ai.recheck"))),
+      el("div", { class: "sub" }, el("h3", {}, t("ai.custom")), el("div", { class: "muted small" }, t("ai.custom.hint")),
+        el("div", { class: "row" }, ...presets.map(([name, url, model]) => el("button", { class: "ghost small", onclick: () => {
+          inputs.COMIC69_CUSTOM_BASE_URL.value = url; if (model && !inputs.COMIC69_CUSTOM_MODEL.value) inputs.COMIC69_CUSTOM_MODEL.value = model; } }, name))),
+        el("div", { class: "fields" }, customUrl, customModel, secret("COMIC69_CUSTOM_API_KEY", t("ai.custom.key")))),
+      el("div", { class: "sub" }, el("h3", {}, t("ai.keys")), el("div", { class: "fields" },
+        secret("ANTHROPIC_API_KEY", "Anthropic (Claude) API key"), secret("OPENAI_API_KEY", "OpenAI API key"), secret("GEMINI_API_KEY", "Google Gemini API key")))),
+    el("div", { class: "card" }, el("h2", {}, t("img.title")), el("div", { class: "hint" }, t("img.hint")), el("div", { class: "fields" },
+      sel("COMIC69_IMAGE_PROVIDER", t("img.default"), INFO.image.map((n) => [n, plabel(n)]), "image"), secret("REPLICATE_API_TOKEN", "Replicate API token"),
+      plain("COMIC69_A1111_URL", plabel("a1111"), "http://127.0.0.1:7860"))),
     el("div", { class: "card" }, el("h2", {}, t("set.mangaters")), el("div", { class: "fields" },
       plain("MANGATERS_URL", t("set.url"), "https://"), secret("MANGATERS_API_KEY", "AGENT_API_KEY"))),
     el("details", { class: "card" }, el("summary", {}, t("set.advanced")), el("div", { class: "fields" },
       plain("OPENAI_BASE_URL", "OPENAI_BASE_URL", "https://api.openai.com/v1"), plain("COMIC69_OPENAI_MODEL", "COMIC69_OPENAI_MODEL", "gpt-5-mini"),
       plain("COMIC69_OPENAI_IMAGE_MODEL", "COMIC69_OPENAI_IMAGE_MODEL", "gpt-image-1.5"), plain("COMIC69_GEMINI_MODEL", "COMIC69_GEMINI_MODEL", "gemini-2.5-flash"),
       plain("COMIC69_GEMINI_IMAGE_MODEL", "COMIC69_GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image"), plain("COMIC69_ANTHROPIC_MODEL", "COMIC69_ANTHROPIC_MODEL", "claude-sonnet-5-5"),
-      plain("COMIC69_REPLICATE_MODEL", "COMIC69_REPLICATE_MODEL", "black-forest-labs/flux-schnell"), plain("COMIC69_A1111_URL", "COMIC69_A1111_URL", "http://127.0.0.1:7860"),
+      plain("COMIC69_REPLICATE_MODEL", "COMIC69_REPLICATE_MODEL", "black-forest-labs/flux-schnell"),
+      ...["CLAUDE_CODE", "CODEX", "GEMINI_CLI", "OPENCODE"].flatMap((x) => [plain(`COMIC69_${x}_MODEL`, `COMIC69_${x}_MODEL`), plain(`COMIC69_${x}_BIN`, `COMIC69_${x}_BIN`)]),
       plain("COMIC69_IMAGE_CMD", "COMIC69_IMAGE_CMD"), plain("COMIC69_LLM_CMD", "COMIC69_LLM_CMD", "ollama run llama3.2"), plain("COMIC69_INPAINT_CMD", "COMIC69_INPAINT_CMD"))),
     el("div", { class: "sticky-save" }, el("button", { onclick: safe(async () => {
       const out = {};
       for (const [k, n] of Object.entries(inputs)) if (n.type !== "password" || n.value) out[k] = n.value;
-      await api("PUT", "settings", out); toast(t("saved")); route();
+      await api("PUT", "settings", out); INFO = await api("GET", "info"); toast(t("saved")); route();
     }) }, t("save"))));
 }
 

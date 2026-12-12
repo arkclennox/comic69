@@ -215,7 +215,7 @@ def init_project(folder: Path, title: str, language: str = "en", fmt: str = "web
         "cover": "",
         "style": "clean comic line art, cel shading, expressive faces, no text, no speech bubbles",
         "negative": "text, letters, watermark, speech bubble, signature",
-        "image_provider": "placeholder",
+        "image_provider": "",  # empty = automatic (first provider with an API key, else placeholder)
         "characters": {},
         "glossary": {},
         "publish": {"target": "mangaters", "id_suffix_per_language": True},

@@ -34,15 +34,39 @@ def register_llm(name: str, factory: Callable[[], LLMProvider]) -> None:
 def _load_builtin() -> None:
     if _IMAGE:
         return
-    from . import image_providers, llm_providers  # noqa: F401  (they register themselves)
+    from . import agent_cli, image_providers, llm_providers  # noqa: F401  (they register themselves)
 
     for mod in filter(None, (os.environ.get("COMIC69_PLUGINS") or "").split(",")):
         importlib.import_module(mod.strip())
 
 
+IMAGE_KEYS = (("gemini", "GEMINI_API_KEY"), ("openai", "OPENAI_API_KEY"), ("replicate", "REPLICATE_API_TOKEN"))
+LLM_KEYS = (("anthropic", "ANTHROPIC_API_KEY"), ("openai", "OPENAI_API_KEY"), ("gemini", "GEMINI_API_KEY"))
+
+
+def auto_image() -> str:
+    """Default image provider: the configured one, else the first with an API key, else placeholder."""
+    if os.environ.get("COMIC69_IMAGE_PROVIDER"):
+        return os.environ["COMIC69_IMAGE_PROVIDER"]
+    return next((n for n, k in IMAGE_KEYS if os.environ.get(k)), "placeholder")
+
+
+def auto_llm() -> str | None:
+    if os.environ.get("COMIC69_LLM_PROVIDER"):
+        return os.environ["COMIC69_LLM_PROVIDER"]
+    found = next((n for n, k in LLM_KEYS if os.environ.get(k)), None)
+    if found:
+        return found
+    if os.environ.get("COMIC69_CUSTOM_BASE_URL") and os.environ.get("COMIC69_CUSTOM_MODEL"):
+        return "custom"
+    from .agent_cli import AGENTS  # AI tools already installed on this computer
+
+    return next((a.name for a in AGENTS if a.binary()), None)
+
+
 def image_provider(name: str | None = None) -> ImageProvider:
     _load_builtin()
-    name = name or os.environ.get("COMIC69_IMAGE_PROVIDER") or "placeholder"
+    name = name or auto_image()
     if name not in _IMAGE:
         raise Comic69Error(f"Unknown image provider '{name}'. Available: {', '.join(sorted(_IMAGE))}")
     return _IMAGE[name]()
@@ -50,10 +74,12 @@ def image_provider(name: str | None = None) -> ImageProvider:
 
 def llm_provider(name: str | None = None) -> LLMProvider:
     _load_builtin()
-    name = name or os.environ.get("COMIC69_LLM_PROVIDER")
+    name = name or auto_llm()
     if not name:
         raise Comic69Error(
-            "No LLM provider chosen. Use --provider (openai, anthropic, gemini, command) or set "
+            "No AI text provider: set an API key (ANTHROPIC_API_KEY, OPENAI_API_KEY or GEMINI_API_KEY), "
+            "install and sign in to Claude Code, Codex, Gemini CLI or OpenCode, or point "
+            "COMIC69_CUSTOM_BASE_URL/COMIC69_CUSTOM_MODEL at a server (Ollama, OpenRouter...). Use --provider or set "
             "COMIC69_LLM_PROVIDER. Or skip the provider and let your agent do this step: see the "
             "'--export' / '--import' options."
         )
