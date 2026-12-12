@@ -31,6 +31,8 @@ comic69 translate script -c 1 --import chapters/001/i18n/en.job.json
 
 ```bash
 comic69 chapter from-images 1 ./raw --lang ko          # inside a project, then:
+# or from links (chapter web page, image URLs, ZIP/CBZ, Google Drive/Dropbox file):
+# comic69 chapter from-link 1 https://example.com/chapter-1 --lang ko
 comic69 translate images -c 1 --to id --provider gemini
 # or without a project:
 comic69 translate images ./raw --from ko --to id --provider openai --out ./translated

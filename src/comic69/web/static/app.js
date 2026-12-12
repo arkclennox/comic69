@@ -4,6 +4,16 @@
 // ---------------- i18n ----------------
 const T = {
   id: {
+    "lk.fromLink": "Dari link", "lk.fromFile": "Dari file di komputer", "lk.go": "Ambil halaman", "lk.added": "halaman ditambahkan",
+    "lk.d": "Tempel link halaman chapter di situs web, link gambar, file ZIP/CBZ, Google Drive, atau Dropbox. Satu link per baris.",
+    "lk.ph": "https://contoh.com/komik/chapter-1", "lk.need": "Tempel link atau pilih file dulu.", "lk.untitled": "Komik terjemahan",
+    "lk.rights": "Terjemahkan hanya komik milik Anda, atau yang pemiliknya mengizinkan.",
+    "lk.NOT_FOUND": "Halaman di link itu tidak ditemukan. Periksa lagi linknya (salin langsung dari browser).",
+    "lk.NO_LINK": "Tidak ada link. Tempel link yang diawali http:// atau https://.",
+    "lk.FOLDER_LINK": "Link folder Google Drive tidak bisa dibaca. Bagikan file ZIP-nya, atau link tiap gambar.",
+    "lk.BLOCKED": "Situs itu menolak unduhan dari luar browser. Simpan gambarnya ke komputer, lalu unggah sebagai file.",
+    "lk.NO_IMAGES": "Tidak ada halaman komik di link itu. Situsnya mungkin memuat gambar lewat JavaScript. Coba link gambar langsung, atau simpan gambarnya lalu unggah.",
+    "lk.NOT_COMIC": "Link itu bukan gambar, ZIP/CBZ, atau halaman web berisi gambar.",
     "ai.ready": "Siap dipakai", "ai.needLogin": "Perlu login", "ai.notConnected": "Belum terhubung", "ai.connect": "Hubungkan", "ai.manage": "Atur",
     "ai.otherWays": "Cara lain: model sendiri atau kunci API", "ai.chosenByYou": "Dipilih oleh Anda.",
     "ai.d.custom": "Ollama, LM Studio, OpenRouter, Groq, DeepSeek, atau server lain yang mendukung format OpenAI.",
@@ -32,7 +42,7 @@ const T = {
     "ai.custom.url": "Alamat server", "ai.custom.model": "Nama model", "ai.custom.key": "Kunci (kalau server meminta)",
     "ai.keys": "Atau pakai kunci API", "img.title": "Gambar AI",
     "img.hint": "Langganan di atas hanya untuk teks, tidak bisa membuat gambar di sini. Untuk gambar, pakai kunci API (Gemini, OpenAI, Replicate), Stable Diffusion di komputer sendiri, atau unggah gambar karya Anda. Kunci OpenAI dan Gemini di atas juga dipakai untuk gambar.",
-    "img.default": "Sumber gambar yang dipakai", "ai.using": "AI teks: {x}. Bisa diganti di Pengaturan.",
+    "img.default": "Sumber gambar yang dipakai", "ai.using": "AI teks: {x}. Bisa diganti di menu Hubungkan AI.",
     "ai.none": "Belum ada AI teks. Pasang Claude Code, Codex, Gemini CLI atau OpenCode, isi kunci API, atau pakai model sendiri.",
     "ai.setup": "Atur AI",
     "nav.comics": "Komik saya", "nav.settings": "Pengaturan", "nav.home": "Beranda", "nav.ai": "Hubungkan AI",
@@ -52,20 +62,20 @@ const T = {
     "step.preview": "Lihat hasil halaman lengkap dengan balon kata. Kalau ada yang kurang pas, kembali ke langkah 1.",
     "step.translate": "Opsional: terjemahkan ke bahasa lain. Periksa hasilnya sebelum disimpan.",
     "step.publish": "Unduh hasil ke komputer (ZIP, CBZ, PDF) atau terbitkan ke Mangaters.",
-    "step.pages": "Unggah halaman komik yang sudah jadi (gambar, ZIP, atau CBZ), urut dari halaman pertama.",
+    "step.pages": "Masukkan halaman komik yang sudah jadi: unggah file (gambar, ZIP, CBZ) atau tempel link. Urut dari halaman pertama.",
     "prov.auto": "Otomatis", "prov.autoNone": "Otomatis (belum ada kunci AI, isi di Pengaturan)",
     "err.nokey": "Kunci API untuk AI ini belum diisi.", "err.badkey": "Kunci API ditolak. Periksa lagi kuncinya.", "err.quota": "Kuota atau batas pemakaian AI habis. Coba lagi nanti atau periksa tagihan akun AI Anda.",
     "home.hello": "Mau bikin apa hari ini?", "home.sub": "Pilih salah satu. Semua fitur juga tersedia di dalam setiap komik.",
     "home.new": "Buat komik baru", "home.new.d": "Tulis naskah sendiri, lalu isi gambarnya dengan AI atau karya Anda.",
     "home.ai": "Naskah dari ide (AI)", "home.ai.d": "Tulis idenya, AI menyusun halaman, panel, dan dialog.",
     "home.own": "Komik dari gambar sendiri", "home.own.d": "Unggah gambar karya Anda, lalu tambahkan balon kata.",
-    "home.translate": "Terjemahkan komik jadi", "home.translate.d": "Unggah halaman (gambar, ZIP, atau CBZ), teksnya diterjemahkan otomatis.",
+    "home.translate": "Terjemahkan komik jadi", "home.translate.d": "Tempel link atau unggah halaman (gambar, ZIP, CBZ), teksnya diterjemahkan otomatis.",
     "home.export": "Unduh & terbitkan", "home.export.d": "ZIP, CBZ, PDF, atau terbit ke Mangaters dari komik yang ada.",
     "home.settings": "Pengaturan & kunci API", "home.settings.d": "OpenAI, Gemini, Claude, Replicate, Mangaters, pembaruan.",
     "home.ai.ph": "Seorang gadis menemukan pedang yang bisa bicara di pasar malam...", "home.ai.hint": "Butuh kunci API AI teks di Pengaturan.",
     "home.own.files": "Gambar karya Anda (satu gambar = satu panel, urut sesuai nama file)", "home.files": "file dipilih", "home.needFiles": "Pilih file gambar dulu.",
     "home.tr.files": "Halaman komik (beberapa gambar, atau satu file ZIP/CBZ)", "home.tr.hint": "Setelah diunggah, klik \"Terjemahkan halaman\". Butuh AI yang bisa membaca gambar.",
-    "home.tr.go": "Unggah & lanjut", "home.export.pick": "Pilih komik di bawah, buka chapter-nya, lalu langkah \"Simpan & Terbit\".", "home.export.none": "Belum ada komik. Buat atau unggah satu dulu.",
+    "home.tr.go": "Lanjut →", "home.export.pick": "Pilih komik di bawah, buka chapter-nya, lalu langkah \"Simpan & Terbit\".", "home.export.none": "Belum ada komik. Buat atau unggah satu dulu.",
     "home.title": "Komik saya", "home.empty": "Belum ada komik. Mulai dari salah satu pilihan di atas.",
     "home.new": "Komik baru", "f.title": "Judul", "f.language": "Bahasa naskah", "f.format": "Format",
     "f.type": "Jenis", "f.status": "Status", "f.alt": "Judul alternatif", "f.author": "Penulis", "f.artist": "Ilustrator",
@@ -118,6 +128,16 @@ const T = {
     "act.translate_images": "Menerjemahkan halaman", "act.publish": "Menerbitkan",
   },
   en: {
+    "lk.fromLink": "From a link", "lk.fromFile": "From files on this computer", "lk.go": "Get pages", "lk.added": "pages added",
+    "lk.d": "Paste the link of a chapter page on a website, image links, a ZIP/CBZ file, Google Drive or Dropbox. One link per line.",
+    "lk.ph": "https://example.com/comic/chapter-1", "lk.need": "Paste a link or choose files first.", "lk.untitled": "Translated comic",
+    "lk.rights": "Only translate comics you own, or whose owner allows it.",
+    "lk.NOT_FOUND": "Nothing found at that link. Check it again (copy it straight from the browser).",
+    "lk.NO_LINK": "No link found. Paste a link that starts with http:// or https://.",
+    "lk.FOLDER_LINK": "Google Drive folder links can't be read. Share the ZIP file, or a link to each image.",
+    "lk.BLOCKED": "That site refuses downloads outside a browser. Save the images to your computer, then upload them as files.",
+    "lk.NO_IMAGES": "No comic pages found at that link. The site may load images with JavaScript. Try direct image links, or save the images and upload them.",
+    "lk.NOT_COMIC": "That link is not an image, a ZIP/CBZ, or a web page with images.",
     "ai.ready": "Ready", "ai.needLogin": "Needs sign-in", "ai.notConnected": "Not connected", "ai.connect": "Connect", "ai.manage": "Manage",
     "ai.otherWays": "Other ways: your own model or an API key", "ai.chosenByYou": "Chosen by you.",
     "ai.d.custom": "Ollama, LM Studio, OpenRouter, Groq, DeepSeek, or any OpenAI-compatible server.",
@@ -146,7 +166,7 @@ const T = {
     "ai.custom.url": "Server address", "ai.custom.model": "Model name", "ai.custom.key": "Key (if the server asks for one)",
     "ai.keys": "Or use API keys", "img.title": "AI pictures",
     "img.hint": "The subscriptions above are text only and can't make pictures here. For pictures use an API key (Gemini, OpenAI, Replicate), Stable Diffusion on this computer, or upload your own art. The OpenAI and Gemini keys above are used for pictures too.",
-    "img.default": "Picture source to use", "ai.using": "Text AI: {x}. Change it in Settings.",
+    "img.default": "Picture source to use", "ai.using": "Text AI: {x}. Change it under Connect AI.",
     "ai.none": "No text AI yet. Install Claude Code, Codex, Gemini CLI or OpenCode, add an API key, or use your own model.",
     "ai.setup": "Set up AI",
     "nav.comics": "My comics", "nav.settings": "Settings", "nav.home": "Home", "nav.ai": "Connect AI",
@@ -166,20 +186,20 @@ const T = {
     "step.preview": "See the finished pages with balloons. If something is off, go back to step 1.",
     "step.translate": "Optional: translate into another language. Check the result before saving.",
     "step.publish": "Download the result (ZIP, CBZ, PDF) or publish to Mangaters.",
-    "step.pages": "Upload the finished comic pages (images, ZIP or CBZ), first page first.",
+    "step.pages": "Add the finished comic pages: upload files (images, ZIP, CBZ) or paste a link. First page first.",
     "prov.auto": "Automatic", "prov.autoNone": "Automatic (no AI key yet, add one in Settings)",
     "err.nokey": "This AI has no API key yet.", "err.badkey": "The API key was rejected. Check it again.", "err.quota": "AI quota or rate limit reached. Try later or check your AI account billing.",
     "home.hello": "What do you want to make today?", "home.sub": "Pick one. Every feature is also available inside each comic.",
     "home.new": "New comic", "home.new.d": "Write your own script, then fill the art with AI or your own drawings.",
     "home.ai": "Script from an idea (AI)", "home.ai.d": "Describe the idea; AI lays out pages, panels and dialogue.",
     "home.own": "Comic from my own art", "home.own.d": "Upload your drawings, then add speech balloons.",
-    "home.translate": "Translate a finished comic", "home.translate.d": "Upload pages (images, ZIP or CBZ); the text is translated automatically.",
+    "home.translate": "Translate a finished comic", "home.translate.d": "Paste a link or upload pages (images, ZIP, CBZ); the text is translated automatically.",
     "home.export": "Download & publish", "home.export.d": "ZIP, CBZ, PDF, or publish to Mangaters from an existing comic.",
     "home.settings": "Settings & API keys", "home.settings.d": "OpenAI, Gemini, Claude, Replicate, Mangaters, updates.",
     "home.ai.ph": "A girl finds a talking sword in the night market...", "home.ai.hint": "Needs a text AI API key in Settings.",
     "home.own.files": "Your artwork (one image = one panel, ordered by file name)", "home.files": "files selected", "home.needFiles": "Choose image files first.",
     "home.tr.files": "Comic pages (several images, or one ZIP/CBZ file)", "home.tr.hint": "After uploading, click \"Translate pages\". Needs an AI that can read images.",
-    "home.tr.go": "Upload & continue", "home.export.pick": "Pick a comic below, open its chapter, then the \"Save & Publish\" step.", "home.export.none": "No comics yet. Create or upload one first.",
+    "home.tr.go": "Continue →", "home.export.pick": "Pick a comic below, open its chapter, then the \"Save & Publish\" step.", "home.export.none": "No comics yet. Create or upload one first.",
     "home.title": "My comics", "home.empty": "No comics yet. Start with one of the options above.",
     "home.new": "New comic", "f.title": "Title", "f.language": "Script language", "f.format": "Format",
     "f.type": "Type", "f.status": "Status", "f.alt": "Alternative title", "f.author": "Writer", "f.artist": "Artist",
@@ -318,7 +338,12 @@ function providerSelect(kind, value) {
   const autoLabel = auto ? `${t("prov.auto")}: ${plabel(auto)}` : t("prov.autoNone");
   return select([["", autoLabel], ...INFO[kind].map((n) => [n, plabel(n)])], value || "");
 }
+function linkErr(msg) {
+  for (const k of ["NO_LINK", "FOLDER_LINK", "BLOCKED", "NO_IMAGES", "NOT_COMIC", "NOT_FOUND"]) if ((msg || "").includes(k)) return t("lk." + k);
+  return null;
+}
 function friendlyError(msg) {
+  const l = linkErr(msg); if (l) return l;
   if (/is not set|No AI text provider|No LLM provider/i.test(msg || "")) return t("err.nokey");
   if (/HTTP 401|HTTP 403|invalid.*key|Incorrect API key/i.test(msg || "")) return t("err.badkey");
   if (/HTTP 429|quota|rate limit/i.test(msg || "")) return t("err.quota");
@@ -342,7 +367,7 @@ function watchJob(id, onDone, label, onErr) {
         el("b", { class: "grow" }, label || j.title || ""),
         el("span", { class: j.status === "error" ? "bad" : j.status === "done" ? "ok" : "muted" }, t("job." + j.status) || j.status),
         j.status !== "running" ? el("button", { class: "ghost small", onclick: () => box.remove() }, t("close")) : null),
-      j.error && friendlyError(j.error) ? el("div", { class: "bad" }, friendlyError(j.error), " ", el("a", { href: "#/ai" }, t("nav.ai") + " →")) : null,
+      j.error && friendlyError(j.error) ? el("div", { class: "bad" }, friendlyError(j.error), " ", linkErr(j.error) ? null : el("a", { href: "#/ai" }, t("nav.ai") + " →")) : null,
       j.error ? el("div", { class: "bad small" }, j.error) : null,
       (j.log || []).length && j.status !== "done" ? el("pre", {}, j.log.join("\n")) : null].filter(Boolean));
     if (j.status === "running") return setTimeout(tick, 1000);
@@ -461,19 +486,28 @@ async function viewHome() {
       let files = [];
       const count = el("span", { class: "muted small" }, "");
       const to = select(langOptions(), LANG === "id" ? "id" : "en");
+      const links = el("textarea", { placeholder: t("lk.ph"), rows: 3 });
       f.language.value = "ko";
       card = [el("div", { class: "fields" }, field(t("f.title"), f.title), field(t("tr.from"), f.language), field(t("tr.to"), to), field(t("f.type"), f.type)),
-        el("label", {}, t("home.tr.files")),
-        el("div", { class: "row" }, filePicker("image/*,.zip,.cbz", true, (fs) => { files = fs.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); count.textContent = `${files.length} ${t("home.files")}`; }, "＋ " + t("upload")), count),
-        el("div", { class: "hint" }, t("home.tr.hint")), aiStatus(),
-        el("button", { onclick: safe(async (ev) => {
-          if (!files.length) throw new Error(t("home.needFiles"));
+        el("div", { class: "fields", style: "grid-template-columns:repeat(auto-fit,minmax(300px,1fr))" },
+          el("div", { class: "card sub" }, el("h3", {}, "🔗 " + t("lk.fromLink")), el("p", { class: "muted small" }, t("lk.d")), links),
+          el("div", { class: "card sub" }, el("h3", {}, "📁 " + t("lk.fromFile")), el("p", { class: "muted small" }, t("home.tr.files")),
+            el("div", { class: "row" }, filePicker("image/*,.zip,.cbz", true, (fs) => { files = fs.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); count.textContent = `${files.length} ${t("home.files")}`; }, "＋ " + t("upload")), count))),
+        aiStatus(), el("p", { class: "muted small" }, t("lk.rights")),
+        el("button", { class: "big", onclick: safe(async (ev) => {
+          const hasLinks = /https?:\/\//.test(links.value);
+          if (!files.length && !hasLinks) throw new Error(t("lk.need"));
           ev.currentTarget.disabled = true;
+          if (!f.title.value.trim()) f.title.value = hasLinks ? t("lk.untitled") : (files[0].name.replace(/\.[^.]+$/, "") || t("lk.untitled"));
           const slug = await createComic(f);
           await api("POST", `projects/${slug}/chapters`, { number: 1, title: "", kind: "images", language: f.language.value });
-          for (const file of files) await upload(`projects/${slug}/chapters/1/page-image`, file);
           sessionStorage.setItem("c69to", to.value);
-          go(slug, "translate");
+          for (const file of files) await upload(`projects/${slug}/chapters/1/page-image`, file);
+          if (hasLinks) {
+            go(slug, "pages");
+            const { job } = await api("POST", `projects/${slug}/chapters/1/pages-from-links`, { links: links.value });
+            watchJob(job, () => go(slug, "translate"), t("lk.fromLink"), () => route());
+          } else go(slug, "translate");
         }) }, t("home.tr.go"))];
     }
     if (HOME_MODE === "export") {
@@ -832,11 +866,23 @@ function tabPages({ slug, num, C, body }) {
     if (!pages.length) grid.replaceChildren(el("p", { class: "muted" }, t("pg.none")));
   }
   draw();
-  body.append(el("div", { class: "card" }, el("p", {}, t("pg.add")), filePicker("image/*,.zip,.cbz", true, safe(async (files) => {
-    files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-    for (const f of files) { Object.assign(C, await upload(`projects/${slug}/chapters/${num}/page-image`, f)); draw(); }
-    toast(t("saved"));
-  }), "＋ " + t("upload"))), grid);
+  const links = el("textarea", { placeholder: t("lk.ph"), rows: 3 });
+  const reload = async () => { Object.assign(C, await api("GET", `projects/${slug}/chapters/${num}`)); draw(); };
+  body.append(el("div", { class: "fields", style: "grid-template-columns:repeat(auto-fit,minmax(320px,1fr))" },
+    el("div", { class: "card" }, el("h3", {}, "📁 " + t("lk.fromFile")), el("p", { class: "muted small" }, t("pg.add")),
+      filePicker("image/*,.zip,.cbz", true, safe(async (files) => {
+        files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+        for (const f of files) { Object.assign(C, await upload(`projects/${slug}/chapters/${num}/page-image`, f)); draw(); }
+        toast(t("saved"));
+      }), "＋ " + t("upload"))),
+    el("div", { class: "card" }, el("h3", {}, "🔗 " + t("lk.fromLink")), el("p", { class: "muted small" }, t("lk.d")), links,
+      el("div", { class: "spacer" }),
+      el("button", { onclick: safe(async (ev) => {
+        const btn = ev.currentTarget; btn.disabled = true;
+        const { job } = await api("POST", `projects/${slug}/chapters/${num}/pages-from-links`, { links: links.value });
+        watchJob(job, async (r) => { btn.disabled = false; links.value = ""; toast(`${r.added} ${t("lk.added")}`); await reload(); }, t("lk.fromLink"), () => { btn.disabled = false; });
+      }) }, "⬇ " + t("lk.go")))),
+    el("p", { class: "muted small" }, t("lk.rights")), grid);
 }
 
 function tabPublish({ slug, num, P, C, body }) {

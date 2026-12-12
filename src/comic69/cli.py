@@ -127,6 +127,25 @@ def cmd_chapter_new(args):
     print(f"Created {ch.file}\nNext: write the script there, or: comic69 script write --chapter {_n(args.number)} --idea \"...\"")
 
 
+def cmd_chapter_from_link(args):
+    from .fetch import fetch_pages
+    from .web.server import add_pages
+
+    p = _proj(args)
+    try:
+        ch = p.chapter(args.number)
+    except Comic69Error:
+        ch = p.new_chapter(args.number, args.title or "", 0)
+    if args.title:
+        ch.data["title"] = args.title
+    ch.data["kind"] = "images"
+    if args.lang:
+        ch.data["language"] = args.lang
+    files = fetch_pages(args.links, log=lambda m: print(m, file=sys.stderr))
+    add_pages(ch, files, origin="url")
+    print(f"Added {len(files)} pages to chapter {_n(args.number)}")
+
+
 def cmd_chapter_from_images(args):
     from .sources import chapter_from_images
 
@@ -393,6 +412,12 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--title")
     s.add_argument("--lang", help="language of the text in these images")
     s.set_defaults(fn=cmd_chapter_from_images)
+    s = chp.add_parser("from-link", help="add finished pages from links: images, a ZIP/CBZ, Drive/Dropbox, or a web page")
+    s.add_argument("number", type=float)
+    s.add_argument("links", nargs="+")
+    s.add_argument("--title")
+    s.add_argument("--lang", help="language of the text in these images")
+    s.set_defaults(fn=cmd_chapter_from_link)
 
     scp = sub.add_parser("script", help="write or check a chapter script").add_subparsers(dest="sub", required=True)
     s = scp.add_parser("write", help="draft the script from an idea with an LLM provider")

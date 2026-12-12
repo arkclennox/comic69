@@ -147,3 +147,22 @@ def test_delete_comic_and_chapter(ui):
     assert all(p["slug"] != slug for p in call("GET", "projects")["projects"])
     assert any((ws.root / ".trash").iterdir())  # kept, not destroyed
     assert s.delete(base + "projects/../etc").status_code != 200
+
+
+def test_pages_from_links(ui, tmp_path):
+    import threading as th
+    from functools import partial
+    from http.server import SimpleHTTPRequestHandler
+
+    call, wait, ws, s, base = ui
+    (tmp_path / "site").mkdir()
+    (tmp_path / "site" / "p1.png").write_bytes(png("white", (500, 700)))
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=str(tmp_path / "site")))
+    th.Thread(target=srv.serve_forever, daemon=True).start()
+    slug = call("POST", "projects", json={"title": "Dari Link"})["slug"]
+    call("POST", f"projects/{slug}/chapters", json={"number": 1, "kind": "images", "pages": 0})
+    job = call("POST", f"projects/{slug}/chapters/1/pages-from-links", json={"links": f"http://127.0.0.1:{srv.server_port}/p1.png"})["job"]
+    assert wait(job) == {"added": 1}
+    ch = call("GET", f"projects/{slug}/chapters/1")
+    assert len(ch["data"]["pages"]) == 1 and ch["data"]["kind"] == "images"
+    srv.shutdown()

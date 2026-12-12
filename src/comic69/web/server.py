@@ -194,6 +194,15 @@ def unzip_images(data: bytes) -> list[tuple[str, bytes]]:
         return [(Path(n).name, z.read(n)) for n in sorted(names, key=key)]
 
 
+def add_pages(ch: Chapter, files: list[tuple[str, bytes]], origin: str = "file") -> None:
+    """Append finished pages to an image chapter, one full-page panel each."""
+    for name, data in files:
+        pid = f"p{len(ch.pages()) + 1}-1"
+        dest = save_upload(ch.dir / "panels", pid, data, name)
+        ch.pages().append({"layout": [1], "panels": [{"id": pid, "image": f"panels/{dest.name}", "source": origin, "balloons": []}]})
+    ch.save()
+
+
 def save_upload(dest_dir: Path, stem: str, body: bytes, filename: str = "") -> Path:
     ext = Path(filename).suffix.lower()
     if ext not in IMAGE_EXTS:
@@ -646,12 +655,20 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
                         files = unzip_images(body)
                         if not files:
                             raise Comic69Error("No images found in that archive")
-                    for name, data in files:
-                        pid = f"p{len(ch.pages()) + 1}-1"
-                        dest = save_upload(ch.dir / "panels", pid, data, name)
-                        ch.pages().append({"layout": [1], "panels": [{"id": pid, "image": f"panels/{dest.name}", "source": "file", "balloons": []}]})
-                    ch.save()
+                    add_pages(ch, files)
                     return chapter_json(ch)
+                case ["projects", slug, "chapters", num, "pages-from-links"] if m == "POST":
+                    from ..fetch import fetch_pages
+                    ch = ws.project(slug).chapter(float(num))
+                    links = self.jbody().get("links", "")
+
+                    def fn(log):
+                        files = fetch_pages(links, log, public_only=not local_only)
+                        fresh = ws.project(slug).chapter(float(num))
+                        fresh.data["kind"] = "images"
+                        add_pages(fresh, files)
+                        return {"added": len(files)}
+                    return {"job": run_job(f"Pages from link · Ch {ch.data.get('number')}", fn).id}
                 case ["projects", slug, "chapters", num, "panels", pid, "image"] if m == "POST":
                     ch = ws.project(slug).chapter(float(num))
                     ch.ensure_ids()

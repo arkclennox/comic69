@@ -103,7 +103,7 @@ comic69 translate images ./raw-chapter --from ko --to id --provider gemini --out
 |---|---|
 | `init`, `status`, `providers` | create a project, show progress, list providers/targets |
 | `character ID` | add a character: `--description`, `--ref file`, `--generate` |
-| `chapter new N`, `chapter from-images N DIR` | new script, or a chapter made of finished pages |
+| `chapter new N`, `chapter from-images N DIR`, `chapter from-link N URL...` | new script, or a chapter made of finished pages (from a folder, or from links: a chapter web page, images, ZIP/CBZ, Drive/Dropbox) |
 | `script write`, `script check` | draft a script with an LLM; validate it |
 | `panels generate / prompts / import / sync` | AI art, prompts for your agent, your own files or URLs |
 | `render` | layout + lettering, any language |
