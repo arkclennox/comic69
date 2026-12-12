@@ -234,13 +234,28 @@ def detect_local(image: Path, provider: str | None) -> list[dict]:
 def detect(images: list[Path], work: Path, detector: str, provider: str | None, rtl: bool, log=print) -> list[Path]:
     work.mkdir(parents=True, exist_ok=True)
     out = []
+    if detector == "local":
+        try:
+            from .detector_local import ensure_ready
+
+            ensure_ready(log)
+        except Exception as e:
+            log(f"Local detector not available ({e}). Using AI vision instead; the result is the same, only slower.")
+            detector = "llm"
     for img in images:
         f = work / f"{img.stem}.json"
         if detector == "agent":
             data = {"image": str(img.resolve()), "regions": [], "instructions": "Fill 'regions' with {box:[x0,y0,x1,y1] in pixels, kind:'bubble'|'free', text, translation}."}
         else:
             log(f"[detect:{detector}] {img.name}")
-            regions = detect_local(img, provider) if detector == "local" else detect_llm(img, provider, rtl)
+            regions = None
+            if detector == "local":
+                try:
+                    regions = detect_local(img, provider)
+                except Exception as e:
+                    log(f"Local detector failed on {img.name} ({e}). Using AI vision for this page.")
+            if regions is None:
+                regions = detect_llm(img, provider, rtl)
             data = {"image": str(img.resolve()), "regions": regions}
         f.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
         out.append(f)
