@@ -4,8 +4,10 @@
 // ---------------- i18n ----------------
 const T = {
   id: {
+    "fl.title": "Sedang menerjemahkan komik dari link...", "fl.done": "Selesai! Hasil terjemahan ada di bawah.", "fl.failed": "Terjemahan berhenti",
+    "fl.s1": "Mengambil gambar dari halaman", "fl.s2": "Mendeteksi balon percakapan", "fl.s3": "Menerjemahkan teks", "fl.s4": "Mengedit gambar dengan terjemahan",
     "lk.fromLink": "Dari link", "lk.fromFile": "Dari file di komputer", "lk.go": "Ambil halaman", "lk.added": "halaman ditambahkan",
-    "lk.d": "Tempel link halaman chapter di situs web, link gambar, file ZIP/CBZ, Google Drive, atau Dropbox. Satu link per baris.",
+    "lk.d": "Tempel link halaman chapter di situs web. comic69 mengambil gambarnya, mendeteksi balon percakapan, lalu menerjemahkan dan mengeditnya otomatis. Bisa juga link gambar, ZIP/CBZ, Google Drive, atau Dropbox.",
     "lk.ph": "https://contoh.com/komik/chapter-1", "lk.need": "Tempel link atau pilih file dulu.", "lk.untitled": "Komik terjemahan",
     "lk.rights": "Terjemahkan hanya komik milik Anda, atau yang pemiliknya mengizinkan.",
     "lk.NOT_FOUND": "Halaman di link itu tidak ditemukan. Periksa lagi linknya (salin langsung dari browser).",
@@ -128,8 +130,10 @@ const T = {
     "act.translate_images": "Menerjemahkan halaman", "act.publish": "Menerbitkan",
   },
   en: {
+    "fl.title": "Translating the comic from the link...", "fl.done": "Done! The translation is below.", "fl.failed": "Translation stopped",
+    "fl.s1": "Getting the images from the page", "fl.s2": "Finding the speech balloons", "fl.s3": "Translating the text", "fl.s4": "Writing the translation into the images",
     "lk.fromLink": "From a link", "lk.fromFile": "From files on this computer", "lk.go": "Get pages", "lk.added": "pages added",
-    "lk.d": "Paste the link of a chapter page on a website, image links, a ZIP/CBZ file, Google Drive or Dropbox. One link per line.",
+    "lk.d": "Paste the link of a chapter page on a website. comic69 gets its images, finds the speech balloons, then translates and re-letters them automatically. Image links, ZIP/CBZ, Google Drive or Dropbox work too.",
     "lk.ph": "https://example.com/comic/chapter-1", "lk.need": "Paste a link or choose files first.", "lk.untitled": "Translated comic",
     "lk.rights": "Only translate comics you own, or whose owner allows it.",
     "lk.NOT_FOUND": "Nothing found at that link. Check it again (copy it straight from the browser).",
@@ -503,7 +507,11 @@ async function viewHome() {
           await api("POST", `projects/${slug}/chapters`, { number: 1, title: "", kind: "images", language: f.language.value });
           sessionStorage.setItem("c69to", to.value);
           for (const file of files) await upload(`projects/${slug}/chapters/1/page-image`, file);
-          if (hasLinks) {
+          if (hasLinks && !files.length) {
+            const { job } = await api("POST", `projects/${slug}/chapters/1/run`, { action: "translate_link", params: { links: links.value, to: to.value, from: f.language.value } });
+            sessionStorage.setItem(`c69flow-${slug}-1`, job);
+            go(slug, "translate");
+          } else if (hasLinks) {
             go(slug, "pages");
             const { job } = await api("POST", `projects/${slug}/chapters/1/pages-from-links`, { links: links.value });
             watchJob(job, () => go(slug, "translate"), t("lk.fromLink"), () => route());
@@ -820,6 +828,31 @@ function tabTranslate({ slug, num, C, body }) {
   load().catch((e) => toast(e.message, true));
 }
 
+function flowCard(jobId, onDone) {
+  const names = [t("fl.s1"), t("fl.s2"), t("fl.s3"), t("fl.s4")];
+  const box = el("div", { class: "card flow" });
+  const tick = async () => {
+    let j;
+    try { j = await api("GET", "jobs/" + jobId); } catch (e) { j = { status: "error", error: e.message, log: [] }; }
+    if (j.status === "missing") { box.remove(); return onDone(false); }
+    const steps = (j.log || []).map((l) => (l.match(/^STEP (\d)\/4/) || [])[1]).filter(Boolean);
+    const cur = j.status === "done" ? 5 : Number(steps[steps.length - 1] || 1);
+    const last = (j.log || []).filter((l) => !/^STEP/.test(l)).slice(-1)[0] || "";
+    box.replaceChildren(...[el("h2", {}, j.status === "done" ? "✓ " + t("fl.done") : j.status === "error" ? t("fl.failed") : t("fl.title")),
+      el("div", { class: "flow-steps" }, ...names.map((nm, i) => {
+        const k = i + 1, state = k < cur ? "done" : k === cur ? (j.status === "error" ? "err" : "on") : "";
+        return el("div", { class: "flow-step " + state }, el("span", { class: "sn" }, state === "done" ? "✓" : state === "on" ? el("span", { class: "spin" }) : state === "err" ? "!" : String(k)), nm);
+      })),
+      j.status === "running" ? el("p", { class: "muted small" }, last) : null,
+      j.status === "error" ? el("div", { class: "hint warn" }, friendlyError(j.error) || j.error,
+        linkErr(j.error) ? null : el("div", { class: "small muted" }, j.error)) : null].filter(Boolean));
+    if (j.status === "running") return setTimeout(tick, 1200);
+    onDone(j.status === "done");
+  };
+  tick();
+  return box;
+}
+
 function tabTranslateImages({ slug, num, C, body }) {
   const to = select(langOptions().filter(([v]) => v !== C.language), sessionStorage.getItem("c69to") || C.translations[0] || Object.keys(C.rendered).find((l) => l !== C.language) || "id");
   const from = select(langOptions(), C.language);
@@ -843,6 +876,9 @@ function tabTranslateImages({ slug, num, C, body }) {
       el("h2", {}, t("tr.result")), el("div", { class: "preview" }, outs.map((p) => el("img", { src: fileUrl(slug, p) }))));
   }
   to.onchange = safe(load);
+  const flowKey = `c69flow-${slug}-${num}`;
+  const flowJob = sessionStorage.getItem(flowKey);
+  if (flowJob) body.append(flowCard(flowJob, (ok) => { sessionStorage.removeItem(flowKey); if (ok) load().catch(() => {}); }));
   body.append(el("div", { class: "card" }, el("div", { class: "fields" }, field(t("tr.from"), from), field(t("tr.to"), to), field(t("tr.provider"), prov), field(t("tr.detector"), det)),
     el("label", { class: "check" }, rtl, t("tr.rtl")), el("div", { class: "spacer" }),
     el("button", { onclick: safe(() => runJob(slug, num, "translate_images", { to: to.value, from: from.value, provider: prov.value, detector: det.value, rtl: rtl.checked }, load)) }, t("tr.images"))), area);

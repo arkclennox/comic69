@@ -197,3 +197,10 @@ th { color: var(--muted); font-size: .8rem; }
 .use-bar { display: flex; align-items: center; gap: 16px; border-color: var(--line2); }
 .use-bar.on { border-color: var(--accent); background: linear-gradient(90deg, var(--accent-soft), transparent 70%), var(--panel); }
 a.prov:hover { border-color: var(--line2); background: var(--panel2); }
+.flow { border-color: var(--line2); }
+.flow-steps { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin: 10px 0; }
+.flow-step { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: var(--r-sm); background: var(--panel2); color: var(--muted); font-weight: 600; font-size: .9rem; }
+.flow-step .sn { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--line2); flex: none; font-size: .8rem; }
+.flow-step.on { color: var(--text); background: var(--accent-soft); } .flow-step.on .sn { border-color: var(--accent); }
+.flow-step.done { color: var(--text); } .flow-step.done .sn { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.flow-step.err { color: var(--danger); } .flow-step.err .sn { border-color: var(--danger); }

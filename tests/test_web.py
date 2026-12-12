@@ -166,3 +166,30 @@ def test_pages_from_links(ui, tmp_path):
     ch = call("GET", f"projects/{slug}/chapters/1")
     assert len(ch["data"]["pages"]) == 1 and ch["data"]["kind"] == "images"
     srv.shutdown()
+
+
+def test_translate_from_link_in_one_go(ui, tmp_path):
+    import threading as th
+    from functools import partial
+    from http.server import SimpleHTTPRequestHandler
+
+    call, wait, ws, s, base = ui
+    site = tmp_path / "site2"
+    (site / "img").mkdir(parents=True)
+    for i in (1, 2):
+        (site / "img" / f"{i}.png").write_bytes(png("white", (700, 900)))
+    (site / "ch.html").write_text('<html><body><img src="/img/1.png"><img data-src="/img/2.png"></body></html>')
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=str(site)))
+    th.Thread(target=srv.serve_forever, daemon=True).start()
+    slug = call("POST", "projects", json={"title": "Link Flow", "language": "en"})["slug"]
+    call("POST", f"projects/{slug}/chapters", json={"number": 1, "kind": "images", "pages": 0})
+    job = call("POST", f"projects/{slug}/chapters/1/run", json={"action": "translate_link", "params": {
+        "links": f"http://127.0.0.1:{srv.server_port}/ch.html", "to": "id", "from": "en", "_public_only": False}})["job"]
+    assert wait(job) == "id"
+    log = call("GET", f"jobs/{job}")["log"]
+    assert [l[:8] for l in log if l.startswith("STEP")] == ["STEP 1/4", "STEP 2/4", "STEP 3/4", "STEP 4/4"]
+    ch = call("GET", f"projects/{slug}/chapters/1")
+    assert len(ch["data"]["pages"]) == 2 and len(ch["rendered"]["id"]) == 2
+    regions = call("GET", f"projects/{slug}/chapters/1/regions/id")["pages"]
+    assert regions[0]["regions"][0]["translation"].startswith("[ID]")
+    srv.shutdown()

@@ -340,6 +340,32 @@ def job_action(ws: Workspace, slug: str, number: float, action: str, prm: dict) 
             log("Rendered translated pages")
             return to
         return run_job(f"Translate ch {number:g} -> {to}", fn)
+    if action == "translate_link":
+        # the whole flow from one link: get the pages, find the balloons, translate, re-letter
+        from ..fetch import fetch_pages
+        to = prm["to"]
+        def fn(log):
+            log("STEP 1/4 · Getting the comic pages from the link")
+            files = fetch_pages(prm.get("links", ""), log, public_only=bool(prm.get("_public_only")))
+            fresh = ws.project(slug).chapter(number)
+            fresh.data["kind"] = "images"
+            fresh.data["pages"] = []
+            add_pages(fresh, files, origin="url")
+            images = [fresh.panel_path(pn) for *_, pn in fresh.panels() if fresh.panel_path(pn)]
+            work, out = fresh.dir / "work" / to, fresh.out_dir(to)
+            if work.exists():
+                shutil.rmtree(work)
+            log(f"STEP 2/4 · Finding the speech balloons on {len(images)} page(s)")
+            detect(images, work, prm.get("detector") or "llm", prov, bool(prm.get("rtl")), log=log)
+            log("STEP 3/4 · Translating the text")
+            n = translate_regions(work, prm.get("from") or fresh.language, to, prov, glossary_for(proj, to))
+            log(f"Translated {n} text region(s)")
+            log("STEP 4/4 · Cleaning the balloons and writing the translation in")
+            if out.exists():
+                shutil.rmtree(out)
+            typeset(work, out, (proj.data.get("fonts", {}) or {}).get(to), to, bool(proj.data.get("uppercase")), log=log)
+            return to
+        return run_job(f"Translate from link · ch {number:g} -> {to}", fn)
     if action == "translate_images":
         to = prm["to"]
         def fn(log):
@@ -734,7 +760,9 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
                     return None
                 case ["projects", slug, "chapters", num, "run"] if m == "POST":
                     d = self.jbody()
-                    return {"job": job_action(ws, slug, float(num), d["action"], d.get("params") or {}).id}
+                    prm = {k: v for k, v in (d.get("params") or {}).items() if not k.startswith("_")}
+                    prm["_public_only"] = not local_only
+                    return {"job": job_action(ws, slug, float(num), d["action"], prm).id}
             self.send_json({"error": "not found"}, 404)
             return None
 
