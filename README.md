@@ -44,7 +44,7 @@ Privacy & Security** and click **Open Anyway**.
 
 In the web app you create comics and characters, write the script with forms (or let AI draft it),
 upload your own drawings or generate panels with AI, preview pages, translate (scripts or finished
-pages) and publish to Mangaters. Put API keys in **Settings**; they are stored in `~/comic69/.env`
+pages) and publish to Mangaters. Connect an AI on the **Connect AI** page (subscription tools, your own model, or API keys); keys are stored in `~/comic69/.env`
 on your computer.
 
 **No API key? Use a plan you already pay for.** If Claude Code, Codex (ChatGPT), Gemini CLI or

@@ -22,10 +22,10 @@ if not exist "%HOMEDIR%" mkdir "%HOMEDIR%"
 if not exist "%APP%\Scripts\python.exe" (
   echo Setting up comic69 for the first time, 1-3 minutes...
   %PY% -m venv "%APP%" || goto fail
-  "%APP%\Scripts\python.exe" -m pip install --disable-pip-version-check "comic69 @ %SOURCE%" || goto fail
+  "%APP%\Scripts\python.exe" -m pip install --no-cache-dir --disable-pip-version-check "comic69 @ %SOURCE%" || goto fail
 ) else (
   echo Checking for updates...
-  "%APP%\Scripts\python.exe" -m pip install --disable-pip-version-check -q --force-reinstall --no-deps "comic69 @ %SOURCE%" && "%APP%\Scripts\python.exe" -m pip install --disable-pip-version-check -q "comic69 @ %SOURCE%" >nul 2>nul || echo Could not update (offline?). Starting the version you already have.
+  "%APP%\Scripts\python.exe" -m pip install --no-cache-dir --disable-pip-version-check -q --force-reinstall --no-deps "comic69 @ %SOURCE%" && "%APP%\Scripts\python.exe" -m pip install --no-cache-dir --disable-pip-version-check -q "comic69 @ %SOURCE%" >nul 2>nul || echo Could not update (offline?). Starting the version you already have.
 )
 echo comic69 is starting. Your browser will open; keep this window open while you work.
 "%APP%\Scripts\python.exe" -m comic69 ui --dir "%HOMEDIR%"

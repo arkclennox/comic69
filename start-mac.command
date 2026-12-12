@@ -31,12 +31,12 @@ mkdir -p "$HOME_DIR"
 if [ ! -x "$APP/bin/python" ]; then
   echo "Setting up comic69 for the first time (1-3 minutes)..."
   "$PY" -m venv "$APP" || { read -r -p "Setup failed. Press Enter to close."; exit 1; }
-  "$APP/bin/python" -m pip install --disable-pip-version-check "comic69 @ $SOURCE" \
+  "$APP/bin/python" -m pip install --no-cache-dir --disable-pip-version-check "comic69 @ $SOURCE" \
     || { read -r -p "Install failed (see above). Press Enter to close."; exit 1; }
 else
   echo "Checking for updates..."
-  if "$APP/bin/python" -m pip install --disable-pip-version-check -q --force-reinstall --no-deps "comic69 @ $SOURCE"; then
-    "$APP/bin/python" -m pip install --disable-pip-version-check -q "comic69 @ $SOURCE" >/dev/null 2>&1
+  if "$APP/bin/python" -m pip install --no-cache-dir --disable-pip-version-check -q --force-reinstall --no-deps "comic69 @ $SOURCE"; then
+    "$APP/bin/python" -m pip install --no-cache-dir --disable-pip-version-check -q "comic69 @ $SOURCE" >/dev/null 2>&1
   else
     echo "Could not update (offline?). Starting the version you already have."
   fi

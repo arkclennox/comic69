@@ -45,7 +45,7 @@ Security**, lalu klik **Open Anyway**.
 Di aplikasi web Anda bisa membuat komik dan karakter, menulis naskah lewat formulir (atau
 dibuatkan draf oleh AI), mengunggah gambar sendiri atau membuat panel dengan AI, melihat
 pratinjau, menerjemahkan (naskah maupun halaman yang sudah jadi), dan menerbitkan ke Mangaters.
-Kunci API diisi di menu **Pengaturan** dan disimpan di `~/comic69/.env` di komputer Anda sendiri.
+AI dihubungkan di menu **Hubungkan AI** (langganan, model sendiri, atau kunci API); kunci disimpan di `~/comic69/.env` di komputer Anda sendiri.
 Komik disimpan di folder `~/comic69/`.
 
 **Tidak punya kunci API? Pakai langganan yang sudah Anda bayar.** Kalau Claude Code, Codex (ChatGPT),

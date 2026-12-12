@@ -29,6 +29,7 @@ from ..util import Comic69Error, IMAGE_EXTS, download, image_from_bytes, list_im
 STATIC = Path(__file__).parent / "static"
 UPDATE_SOURCE = "https://github.com/arkclennox/comic69/archive/refs/heads/main.zip"
 LATEST_PYPROJECT = "https://raw.githubusercontent.com/arkclennox/comic69/main/pyproject.toml"
+LATEST_PYPROJECT_API = "https://api.github.com/repos/arkclennox/comic69/contents/pyproject.toml?ref=main"
 RESTART: dict = {}
 
 # Settings the UI may read/write in <dir>/.env. Secret ones are never sent back to the browser.
@@ -244,7 +245,11 @@ def _vtuple(v: str) -> tuple:
 
 def check_update() -> dict:
     try:
-        text = requests_get(LATEST_PYPROJECT)
+        try:  # the API is never stale; raw.githubusercontent.com can lag a few minutes behind a release
+            from ..util import http
+            text = http("GET", LATEST_PYPROJECT_API, timeout=15, headers={"Accept": "application/vnd.github.raw"}).text
+        except Exception:
+            text = requests_get(LATEST_PYPROJECT)
         m = re.search(r'^version\s*=\s*"([^"]+)"', text, re.M)
         latest = m.group(1) if m else None
     except Exception as e:
@@ -265,7 +270,7 @@ def update_self(log) -> str:
     src = os.environ.get("COMIC69_SOURCE") or UPDATE_SOURCE
     for args in (["--force-reinstall", "--no-deps"], []):
         log("pip install " + " ".join(args) + " comic69")
-        r = subprocess.run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "-q", *args, f"comic69 @ {src}"],
+        r = subprocess.run([sys.executable, "-m", "pip", "install", "--no-cache-dir", "--disable-pip-version-check", "-q", *args, f"comic69 @ {src}"],
                            capture_output=True, text=True)
         if r.returncode != 0:
             raise Comic69Error("Update failed: " + (r.stderr or r.stdout)[-600:])
@@ -714,6 +719,45 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
     return H
 
 
+def _take_over(port: int, open_browser: bool) -> bool:
+    """If comic69 already runs on this port (often an older version left open in another window),
+    restart it on the newly installed code instead of starting a second copy on another port."""
+    import json as _json
+    import urllib.request
+
+    base = f"http://127.0.0.1:{port}/api/"
+
+    def get_version():
+        try:
+            with urllib.request.urlopen(base + "info", timeout=1.5) as r:
+                return _json.loads(r.read().decode()).get("version")
+        except Exception:
+            return None
+
+    running = get_version()
+    if not running:
+        return False
+    if running != __version__:
+        print(f"comic69 {running} is already open; switching it to {__version__}...")
+        try:
+            req = urllib.request.Request(base + "restart", data=b"{}", method="POST",
+                                         headers={"X-Comic69": "1", "Content-Type": "application/json"})
+            urllib.request.urlopen(req, timeout=3).read()
+        except Exception:
+            return False
+        for _ in range(40):
+            time.sleep(0.5)
+            if get_version() == __version__:
+                break
+        else:
+            return False
+    url = f"http://127.0.0.1:{port}/"
+    print(f"comic69 {__version__} is running at {url}\nYou can close this window; the app keeps running in the other one.")
+    if open_browser:
+        webbrowser.open(url)
+    return True
+
+
 def serve(directory: str | None = None, port: int = 6969, open_browser: bool = True, host: str = "127.0.0.1") -> None:
     """Run the UI. On a server: host 0.0.0.0 (behind HTTPS), and COMIC69_UI_PASSWORD must be set."""
     ws = Workspace(Path(directory or os.environ.get("COMIC69_HOME") or Path.home() / "comic69"))
@@ -721,6 +765,8 @@ def serve(directory: str | None = None, port: int = 6969, open_browser: bool = T
     local_only = host in ("127.0.0.1", "localhost")
     if not local_only and not password:
         raise Comic69Error("Set COMIC69_UI_PASSWORD before listening on a public address.")
+    if local_only and _take_over(port, open_browser):
+        return
     for p in range(port, port + 20 if local_only else port + 1):
         try:
             srv = ThreadingHTTPServer((host, p), make_handler(ws, p, local_only, password))
