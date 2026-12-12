@@ -1,0 +1,15 @@
+comic69 is MIT licensed (see LICENSE). It bundles or uses these third-party works:
+
+- Comic Neue font (src/comic69/assets/fonts/ComicNeue-*.ttf)
+  Copyright 2014 The Comic Neue Project Authors. SIL Open Font License 1.1
+  (src/comic69/assets/fonts/ComicNeue-OFL.txt).
+
+- Bangers font (src/comic69/assets/fonts/Bangers-Regular.ttf)
+  Copyright 2010 The Bangers Project Authors. SIL Open Font License 1.1
+  (src/comic69/assets/fonts/Bangers-OFL.txt).
+
+- Optional local text detector (downloaded at runtime, not bundled):
+  "comic-text-and-bubble-detector" (RT-DETR-v2) by ogkalu, Apache License 2.0.
+  https://huggingface.co/ogkalu/comic-text-and-bubble-detector
+  The way comic69 runs it follows comic-translate by ogkalu2 (Apache License 2.0),
+  https://github.com/ogkalu2/comic-translate

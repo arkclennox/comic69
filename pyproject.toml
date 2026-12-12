@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "comic69"
+version = "0.1.0"
+description = "Agent-agnostic toolkit for making, translating and publishing comics: script, AI or hand-drawn panels, layout, lettering, export, publish."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "comic69 contributors" }]
+keywords = ["comic", "manga", "manhwa", "webtoon", "lettering", "translation", "ai", "agent", "skills"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+  "Topic :: Multimedia :: Graphics",
+]
+dependencies = [
+  "Pillow>=10.0",
+  "PyYAML>=6.0",
+  "requests>=2.31",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+local = ["onnxruntime>=1.17", "numpy>=1.24"]
+
+[project.scripts]
+comic69 = "comic69.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/arkclennox/comic69"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+comic69 = ["assets/fonts/*", "templates/*"]

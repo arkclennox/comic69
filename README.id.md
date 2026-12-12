@@ -1,0 +1,66 @@
+# comic69
+
+**Toolkit terbuka untuk membuat, menerjemahkan, dan menerbitkan komik, bisa dipakai dengan agen AI apa pun.**
+Manga, manhwa, manhua, webtoon, maupun komik barat: dari ide ke naskah, gambar panel,
+lettering, terjemahan, sampai chapter terbit.
+
+[English](README.md) · Lisensi MIT
+
+- **Naskah & storyboard**: halaman, panel, sudut kamera, karakter, dan balon kata dalam YAML biasa.
+  Bisa dibuatkan draf oleh LLM, bisa juga ditulis sendiri.
+- **Gambar panel dari mana saja**: AI (OpenAI, Gemini, Replicate, Stable Diffusion lokal, atau
+  perintah apa pun), gambar karya sendiri, URL, atau gambar yang dibuat agen Anda sendiri.
+  Gambar referensi karakter menjaga wajah tetap konsisten.
+- **Tata letak**: strip vertikal webtoon atau halaman klasik dengan grid panel.
+- **Lettering**: balon bicara, pikiran, teriakan, bisikan, kotak narasi, dan efek suara.
+- **Terjemahan**: terjemahkan naskah lalu pasang ulang teksnya dengan rapi, atau terjemahkan
+  **halaman komik yang sudah jadi** (deteksi teks, terjemahkan, bersihkan balon, tulis ulang).
+- **Terbit**: ke pembaca [Mangaters](https://github.com/arkclennox/mangaters) lewat API agennya,
+  atau ekspor ke CBZ / PDF / folder.
+- **Untuk agen apa pun**: semua langkah berupa perintah CLI atas folder YAML dan gambar, ditambah
+  [Agent Skills](skills/) (`SKILL.md`) dan [`AGENTS.md`](AGENTS.md). Tanpa kunci API pun bisa:
+  agen mengerjakan langkah kreatifnya sendiri lewat file JSON.
+
+## Pasang
+
+Python 3.10 atau lebih baru.
+
+```bash
+pip install "git+https://github.com/arkclennox/comic69"
+```
+
+Salin [`.env.example`](.env.example) menjadi `.env`, lalu isi hanya kunci yang Anda pakai.
+Kunci hanya dibaca dari environment dan tidak pernah ditulis ke file mana pun.
+
+## Mulai cepat
+
+```bash
+comic69 init komikku --title "Kucing Lentera" --lang id --format webtoon
+cd komikku
+comic69 character momo --name Momo --description "kucing hitam kecil bermata kuning, membawa lentera kertas"
+comic69 chapter new 1 --title "Pasar Malam"
+comic69 script write -c 1 --idea "Anak yang tersesat bertemu kucing penunjuk jalan pulang" --pages 3 --provider anthropic
+comic69 panels generate -c 1 --provider gemini       # atau: panels import (gambar sendiri)
+comic69 render -c 1
+comic69 translate script -c 1 --to en --provider openai
+comic69 render -c 1 --lang en
+comic69 publish -c 1 --dry-run
+```
+
+Menerjemahkan halaman komik yang sudah jadi (dengan izin pemilik haknya):
+
+```bash
+comic69 translate images ./chapter-mentah --from ko --to id --provider gemini --out ./hasil
+```
+
+Terbit ke Mangaters: isi `MANGATERS_URL` dan `MANGATERS_API_KEY` (nilai `AGENT_API_KEY` situs
+Anda) di `.env`, lalu `comic69 publish -c 1`. Versi terjemahan terbit sebagai komik terpisah
+berakhiran `-<bahasa>`, misalnya `kucing-lentera-en`.
+
+Daftar lengkap perintah, provider, dan cara membuat plugin ada di [README.md](README.md) (bahasa
+Inggris) dan [docs/script-format.md](docs/script-format.md).
+
+## Lisensi
+
+MIT, lihat [LICENSE](LICENSE). Font bawaan berlisensi SIL Open Font License, lihat [NOTICE](NOTICE).
+Pastikan Anda memiliki hak atas komik yang Anda terjemahkan atau terbitkan.

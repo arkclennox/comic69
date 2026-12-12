@@ -1,0 +1,36 @@
+id: lantern-cat
+title: The Lantern Cat
+alt: ""
+type: Manhwa
+status: Ongoing
+author: comic69 example
+artist: comic69 example
+genres: [Fantasy, Comedy]
+synopsis: A street cat who carries a lantern guides lost travellers home through a city that only exists at night.
+language: en
+format: webtoon
+webtoon_width: 800
+page_size: [1600, 2400]
+cover: ""
+style: soft watercolor webtoon style, warm lantern light, night city, clean line art, no text, no speech bubbles
+negative: text, letters, watermark, speech bubble, signature
+image_provider: placeholder
+characters:
+  momo:
+    name: Momo
+    description: small black cat with amber eyes, carries a tiny paper lantern in its mouth
+    refs: []
+  aya:
+    name: Aya
+    description: 12 year old girl, messy brown bob, oversized yellow raincoat, red sneakers
+    refs: []
+glossary:
+  id:
+    Lantern Cat: Kucing Lentera
+    Momo: Momo
+translations:
+  id:
+    title: Kucing Lentera
+publish:
+  target: mangaters
+  id_suffix_per_language: true

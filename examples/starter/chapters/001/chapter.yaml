@@ -1,0 +1,93 @@
+number: 1
+title: The Night Market
+pages:
+- panels:
+  - id: p1-1
+    shot: wide
+    description: A narrow alley of a night market lit by hundreds of paper lanterns, rain just stopped,
+      puddles reflecting the lights.
+    aspect: 0.8
+    balloons:
+    - id: p1-1-b1
+      type: caption
+      text: Some cities only exist after midnight.
+    source: ai
+    provider: placeholder
+    image: panels/p1-1.png
+  - id: p1-2
+    shot: medium
+    characters:
+    - aya
+    description: Aya stands alone at a crossroads of the market, looking around nervously, clutching the
+      straps of her backpack.
+    balloons:
+    - id: p1-2-b1
+      type: thought
+      text: Which way was home again...?
+      at:
+      - 0.3
+      - 0.18
+      tail:
+      - 0.5
+      - 0.45
+    - id: p1-2-b2
+      type: whisper
+      speaker: aya
+      text: Hello? Anyone?
+      at:
+      - 0.72
+      - 0.5
+      tail:
+      - 0.55
+      - 0.62
+    source: ai
+    provider: placeholder
+    image: panels/p1-2.png
+- panels:
+  - id: p2-1
+    shot: close-up
+    characters:
+    - momo
+    description: Close-up of Momo the black cat stepping out of the shadows, the small lantern glowing
+      in its mouth.
+    balloons:
+    - id: p2-1-b1
+      type: sfx
+      text: TAP TAP
+      at:
+      - 0.75
+      - 0.8
+      angle: -10
+    source: ai
+    provider: placeholder
+    image: panels/p2-1.png
+  - id: p2-2
+    shot: medium
+    characters:
+    - aya
+    - momo
+    description: Aya kneels down to look at Momo, surprised and delighted.
+    balloons:
+    - id: p2-2-b1
+      type: shout
+      speaker: aya
+      text: A cat with a lantern?!
+      at:
+      - 0.3
+      - 0.15
+      tail:
+      - 0.35
+      - 0.5
+    - id: p2-2-b2
+      type: speech
+      speaker: momo
+      text: Lost again, are we? Follow the light.
+      at:
+      - 0.68
+      - 0.42
+      tail:
+      - 0.7
+      - 0.75
+    source: ai
+    provider: placeholder
+    image: panels/p2-2.png

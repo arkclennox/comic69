@@ -1,0 +1,123 @@
+# comic69
+
+**An open, agent-agnostic toolkit for making, translating and publishing comics.**
+Manga, manhwa, manhua, webtoons, western comics: from idea to script, panel art, lettering,
+translation and a published chapter, with any AI agent or none at all.
+
+[Bahasa Indonesia](README.id.md) · MIT licensed
+
+- **Script & storyboard**: pages, panels, camera shots, characters and balloons in plain YAML;
+  draft it with an LLM or write it yourself.
+- **Panel art from anywhere**: AI image providers (OpenAI, Gemini, Replicate, local Stable
+  Diffusion, any command), your own drawings, image URLs, or images your agent makes itself.
+  Character reference images keep faces consistent.
+- **Layout**: vertical webtoon strips or classic page grids.
+- **Lettering**: speech, thought, shout, whisper, captions and sound effects, auto-wrapped and placed.
+- **Translation**: translate the script and re-letter cleanly, or translate **finished image
+  pages** (detect text, translate, clean balloons, typeset).
+- **Publish**: to the [Mangaters](https://github.com/arkclennox/mangaters) reader through its agent
+  API, or export CBZ / PDF / folders. Targets are plugins.
+- **Works with any agent**: everything is a CLI command over a folder of YAML and images, plus
+  [Agent Skills](skills/) (`SKILL.md`) and an [`AGENTS.md`](AGENTS.md). No API key? The agent can
+  do each creative step itself through JSON hand-off files.
+
+## Install
+
+Python 3.10+.
+
+```bash
+pip install "git+https://github.com/arkclennox/comic69"
+# optional precise text detector for translating finished pages:
+pip install "comic69[local] @ git+https://github.com/arkclennox/comic69"
+```
+
+Copy [`.env.example`](.env.example) to `.env` and fill in only the keys you use. Keys are read
+from the environment only; comic69 never writes them anywhere.
+
+## Quick start
+
+```bash
+comic69 init my-comic --title "The Lantern Cat" --lang en --format webtoon
+cd my-comic
+comic69 character momo --name Momo --description "small black cat with amber eyes, carries a paper lantern"
+comic69 chapter new 1 --title "The Night Market"
+comic69 script write -c 1 --idea "A lost girl meets a cat that guides people home" --pages 3 --provider anthropic
+comic69 script check -c 1
+comic69 panels generate -c 1 --provider gemini       # or: panels import / panels prompts
+comic69 render -c 1                                  # -> chapters/001/out/en/page-001.png
+comic69 translate script -c 1 --to id --provider openai
+comic69 render -c 1 --lang id
+comic69 publish -c 1 --lang id --dry-run
+```
+
+Try it offline with the sample: `cd examples/starter && comic69 panels generate -c 1 && comic69 render -c 1 --lang id`
+(the default `placeholder` provider draws grey cards, so no key is needed).
+
+Translate finished pages from another source (with the rights holder's permission):
+
+```bash
+comic69 translate images ./raw-chapter --from ko --to id --provider gemini --out ./translated
+```
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `init`, `status`, `providers` | create a project, show progress, list providers/targets |
+| `character ID` | add a character: `--description`, `--ref file`, `--generate` |
+| `chapter new N`, `chapter from-images N DIR` | new script, or a chapter made of finished pages |
+| `script write`, `script check` | draft a script with an LLM; validate it |
+| `panels generate / prompts / import / sync` | AI art, prompts for your agent, your own files or URLs |
+| `render` | layout + lettering, any language |
+| `translate script`, `translate images` | script translation; image-page translation |
+| `export --as cbz/pdf/folder` | package a chapter |
+| `publish` | send a chapter to Mangaters (or another target) |
+
+`comic69 <command> -h` shows every option. The folder and YAML format is in
+[docs/script-format.md](docs/script-format.md); design notes in [docs/design.md](docs/design.md).
+
+## Providers
+
+| Kind | Built in | Choose with |
+|---|---|---|
+| Image | `placeholder`, `openai`, `gemini`, `replicate`, `a1111`, `command` | `--provider`, `COMIC69_IMAGE_PROVIDER`, `image_provider:` in comic.yaml |
+| LLM (script, translation, reading pages) | `openai` (+ any OpenAI-compatible server: OpenRouter, Ollama, LM Studio...), `anthropic`, `gemini`, `command` (pipe to any CLI) | `--provider`, `COMIC69_LLM_PROVIDER` |
+| Text detection | vision LLM, local RT-DETR detector, your agent | `--detector llm/local/agent` |
+| Inpainting | blur (built in), any command | `COMIC69_INPAINT_CMD` |
+| Publish | `mangaters`, `folder`, `cbz` | `--target`, `publish.target` |
+
+Model names are defaults that can be changed by environment variable (see `.env.example`).
+
+### Your own provider or target
+
+```python
+# my_plugin.py  ->  export COMIC69_PLUGINS=my_plugin
+from comic69.providers import register_image
+from comic69.providers.base import ImageProvider
+
+class MyModel(ImageProvider):
+    name = "mymodel"
+    def generate(self, prompt, *, width, height, negative="", refs=None, seed=None):
+        ...  # return a PIL.Image
+
+register_image("mymodel", MyModel)
+```
+
+`register_llm` and `comic69.targets.register_target` work the same way.
+
+## Using it from an agent
+
+Point your agent at [`AGENTS.md`](AGENTS.md). The skills in [`skills/`](skills/) follow the
+Agent Skills format; copy them into your agent's skills folder (e.g. `.claude/skills/`) or just
+let the agent read them. An MCP server is planned.
+
+## Status
+
+v0.1, early. Tested offline with the test suite (`pip install -e ".[dev]" && pytest -q`), with
+network APIs stubbed. The local detector backend has not been run against the live model yet.
+Contributions welcome.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Bundled fonts are under the SIL Open Font License; see [NOTICE](NOTICE).
+Make sure you have the rights to the comics you translate or publish.
