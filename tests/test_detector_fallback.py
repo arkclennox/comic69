@@ -1,11 +1,11 @@
 import sys
 import types
 
-from comic69 import detector_local, translate
+from comic69 import autoinstall, detector_local, translate
 
 
 def test_local_detector_falls_back_to_llm_when_packages_missing(tmp_path, monkeypatch):
-    monkeypatch.setattr(detector_local, "_missing", lambda: ["numpy", "onnxruntime"])
+    monkeypatch.setattr(autoinstall, "missing", lambda mods: list(mods))
     monkeypatch.setenv("COMIC69_NO_AUTO_INSTALL", "1")
     monkeypatch.setattr(translate, "detect_llm", lambda img, prov, rtl: [{"box": [0, 0, 5, 5], "kind": "bubble", "text": "hi", "sfx": False}])
     img = tmp_path / "p1.png"
@@ -19,7 +19,7 @@ def test_local_detector_falls_back_to_llm_when_packages_missing(tmp_path, monkey
 
 def test_auto_install_runs_pip_once(monkeypatch, tmp_path):
     state = {"missing": ["numpy"]}
-    monkeypatch.setattr(detector_local, "_missing", lambda: list(state["missing"]))
+    monkeypatch.setattr(autoinstall, "missing", lambda mods: list(state["missing"]))
     monkeypatch.delenv("COMIC69_NO_AUTO_INSTALL", raising=False)
     calls = []
 
@@ -28,7 +28,7 @@ def test_auto_install_runs_pip_once(monkeypatch, tmp_path):
         state["missing"] = []
         return types.SimpleNamespace(returncode=0, stdout="", stderr="")
 
-    monkeypatch.setattr(detector_local.subprocess, "run", fake_run)
+    monkeypatch.setattr(autoinstall.subprocess, "run", fake_run)
     monkeypatch.setenv("COMIC69_CACHE", str(tmp_path))
     (tmp_path / "detector-v4-s_int8.onnx").write_bytes(b"x")
     detector_local.ensure_ready(log=lambda m: None)

@@ -278,7 +278,7 @@ const T = {
     "act.translate_images": "Translating pages", "act.publish": "Publishing",
   },
 };
-let LANG = localStorage.getItem("c69lang") || ((navigator.language || "").toLowerCase().startsWith("id") ? "id" : "en");
+let LANG = localStorage.getItem("c69lang") || "id";
 const t = (k) => (T[LANG] && T[LANG][k]) || T.en[k] || k;
 
 const LANGS = { id: "Indonesia", en: "English", ja: "日本語", ko: "한국어", zh: "中文", ms: "Melayu", th: "ไทย", vi: "Tiếng Việt", es: "Español", pt: "Português", fr: "Français", de: "Deutsch", tl: "Filipino" };

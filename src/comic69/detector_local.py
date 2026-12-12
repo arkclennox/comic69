@@ -9,10 +9,7 @@ Classes: 0 bubble, 1 text inside a bubble, 2 free text.
 from __future__ import annotations
 
 import hashlib
-import importlib
 import os
-import subprocess
-import sys
 from pathlib import Path
 
 from PIL import Image
@@ -37,40 +34,14 @@ def _model_path() -> Path:
     return p
 
 
-DEPS = ["numpy", "onnxruntime"]
-
-
-def _missing() -> list[str]:
-    importlib.invalidate_caches()
-    out = []
-    for mod in DEPS:
-        try:
-            importlib.import_module(mod)
-        except ImportError:
-            out.append(mod)
-    return out
-
-
 def ensure_ready(log=print) -> None:
     """Make the local detector usable: install its packages and fetch the model once, if needed.
 
     Raises Comic69Error with a plain message when that is not possible (offline, pip refused...).
-    Set COMIC69_NO_AUTO_INSTALL=1 to never run pip.
     """
-    missing = _missing()
-    if missing:
-        if os.environ.get("COMIC69_NO_AUTO_INSTALL"):
-            raise Comic69Error(f"local detector needs {', '.join(missing)} (pip install \"comic69[local]\")")
-        log(f"Installing the local detector's packages, one time only ({', '.join(missing)})...")
-        try:
-            r = subprocess.run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check", *missing],
-                               capture_output=True, text=True, timeout=900)
-        except (OSError, subprocess.TimeoutExpired) as e:
-            raise Comic69Error(f"could not install {', '.join(missing)}: {e}")
-        if r.returncode != 0 or _missing():
-            tail = (r.stderr or r.stdout or "").strip().splitlines()[-1:] or [""]
-            raise Comic69Error(f"could not install {', '.join(missing)}: {tail[0]}")
-        log("Packages installed.")
+    from .autoinstall import ensure
+
+    ensure({"numpy": "numpy", "onnxruntime": "onnxruntime"}, "the local detector", log)
     if not _cached_model().exists():
         log("Downloading the detector model (about 45 MB, one time only)...")
         try:

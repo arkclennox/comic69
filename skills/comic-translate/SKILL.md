@@ -33,6 +33,7 @@ comic69 translate script -c 1 --import chapters/001/i18n/en.job.json
 comic69 chapter from-images 1 ./raw --lang ko          # inside a project, then:
 # or from links (chapter web page, image URLs, ZIP/CBZ, Google Drive/Dropbox file):
 # comic69 chapter from-link 1 https://example.com/chapter-1 --lang ko
+# Sites that load pages with JavaScript are opened in a hidden browser automatically (Playwright, installed on first use).
 comic69 translate images -c 1 --to id --provider gemini
 # or without a project:
 comic69 translate images ./raw --from ko --to id --provider openai --out ./translated
