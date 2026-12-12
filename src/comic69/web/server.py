@@ -176,6 +176,20 @@ def chapter_json(ch: Chapter) -> dict:
             "language": ch.language, "format": ch.format}
 
 
+def unzip_images(data: bytes) -> list[tuple[str, bytes]]:
+    """Images from a .zip/.cbz, sorted naturally by their path (001.jpg, 002.jpg, ..., 010.jpg)."""
+    import io
+    import zipfile
+
+    def key(n):
+        return [int(x) if x.isdigit() else x.lower() for x in re.split(r"(\d+)", n)]
+
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        names = [n for n in z.namelist() if Path(n).suffix.lower() in IMAGE_EXTS and not Path(n).name.startswith(".")
+                 and "__MACOSX" not in n]
+        return [(Path(n).name, z.read(n)) for n in sorted(names, key=key)]
+
+
 def save_upload(dest_dir: Path, stem: str, body: bytes, filename: str = "") -> Path:
     ext = Path(filename).suffix.lower()
     if ext not in IMAGE_EXTS:
@@ -385,8 +399,8 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
 
         def body(self) -> bytes:
             n = int(self.headers.get("Content-Length") or 0)
-            if n > 60 * 1024 * 1024:
-                raise Comic69Error("Upload too large (max 60 MB)")
+            if n > 500 * 1024 * 1024:
+                raise Comic69Error("Upload too large (max 500 MB)")
             return self.rfile.read(n) if n else b""
 
         def jbody(self) -> dict:
@@ -585,11 +599,19 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
                     return {"ok": True}
                 case ["projects", slug, "chapters", num, "page-image"] if m == "POST":
                     # finished page for an image chapter: appended as a new one-panel page
+                    # a .zip/.cbz adds every image inside it, in file-name order
                     ch = ws.project(slug).chapter(float(num))
                     ch.data["kind"] = "images"
-                    pid = f"p{len(ch.pages()) + 1}-1"
-                    dest = save_upload(ch.dir / "panels", pid, self.body(), q.get("name", ""))
-                    ch.pages().append({"layout": [1], "panels": [{"id": pid, "image": f"panels/{dest.name}", "source": "file", "balloons": []}]})
+                    body = self.body()
+                    files = [(q.get("name", ""), body)]
+                    if body[:2] == b"PK":
+                        files = unzip_images(body)
+                        if not files:
+                            raise Comic69Error("No images found in that archive")
+                    for name, data in files:
+                        pid = f"p{len(ch.pages()) + 1}-1"
+                        dest = save_upload(ch.dir / "panels", pid, data, name)
+                        ch.pages().append({"layout": [1], "panels": [{"id": pid, "image": f"panels/{dest.name}", "source": "file", "balloons": []}]})
                     ch.save()
                     return chapter_json(ch)
                 case ["projects", slug, "chapters", num, "panels", pid, "image"] if m == "POST":

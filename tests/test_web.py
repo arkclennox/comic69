@@ -121,3 +121,16 @@ def test_downloads(ui):
     assert names == ["001.jpg"]
     r = s.get(base + f"projects/{slug}/chapters/1/download", params={"as": "zip", "lang": "en"})
     assert r.status_code == 400
+
+
+def test_zip_upload_to_image_chapter(ui):
+    call, wait, ws, s, base = ui
+    import zipfile
+    slug = call("POST", "projects", json={"title": "Zip", "language": "ko"})["slug"]
+    call("POST", f"projects/{slug}/chapters", json={"number": 1, "kind": "images"})
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        for n in ("10.png", "2.png", "1.png", "__MACOSX/._1.png", "notes.txt"):
+            z.writestr(n, png())
+    ch = call("POST", f"projects/{slug}/chapters/1/page-image?name=c.cbz", data=buf.getvalue())
+    assert [p["panels"][0]["id"] for p in ch["data"]["pages"]] == ["p1-1", "p2-1", "p3-1"]

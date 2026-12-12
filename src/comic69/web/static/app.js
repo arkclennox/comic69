@@ -5,7 +5,18 @@
 const T = {
   id: {
     "nav.comics": "Komik", "nav.settings": "Pengaturan",
-    "home.title": "Komik saya", "home.empty": "Belum ada komik. Buat yang pertama di bawah.",
+    "home.hello": "Mau bikin apa hari ini?", "home.sub": "Pilih salah satu. Semua fitur juga tersedia di dalam setiap komik.",
+    "home.new": "Buat komik baru", "home.new.d": "Tulis naskah sendiri, lalu isi gambarnya dengan AI atau karya Anda.",
+    "home.ai": "Naskah dari ide (AI)", "home.ai.d": "Tulis idenya, AI menyusun halaman, panel, dan dialog.",
+    "home.own": "Komik dari gambar sendiri", "home.own.d": "Unggah gambar karya Anda, lalu tambahkan balon kata.",
+    "home.translate": "Terjemahkan komik jadi", "home.translate.d": "Unggah halaman (gambar, ZIP, atau CBZ), teksnya diterjemahkan otomatis.",
+    "home.export": "Unduh & terbitkan", "home.export.d": "ZIP, CBZ, PDF, atau terbit ke Mangaters dari komik yang ada.",
+    "home.settings": "Pengaturan & kunci API", "home.settings.d": "OpenAI, Gemini, Claude, Replicate, Mangaters, pembaruan.",
+    "home.ai.ph": "Seorang gadis menemukan pedang yang bisa bicara di pasar malam...", "home.ai.hint": "Butuh kunci API AI teks di Pengaturan.",
+    "home.own.files": "Gambar karya Anda (satu gambar = satu panel, urut sesuai nama file)", "home.files": "file dipilih", "home.needFiles": "Pilih file gambar dulu.",
+    "home.tr.files": "Halaman komik (beberapa gambar, atau satu file ZIP/CBZ)", "home.tr.hint": "Setelah diunggah, klik \"Terjemahkan halaman\". Butuh kunci API AI vision di Pengaturan.",
+    "home.tr.go": "Unggah & lanjut", "home.export.pick": "Pilih komik di bawah, buka chapter-nya, lalu tab \"Ekspor & Terbit\".", "home.export.none": "Belum ada komik. Buat atau unggah satu dulu.",
+    "home.title": "Komik saya", "home.empty": "Belum ada komik. Mulai dari salah satu pilihan di atas.",
     "home.new": "Komik baru", "f.title": "Judul", "f.language": "Bahasa naskah", "f.format": "Format",
     "f.type": "Jenis", "f.status": "Status", "f.alt": "Judul alternatif", "f.author": "Penulis", "f.artist": "Ilustrator",
     "f.genres": "Genre (pisahkan dengan koma)", "f.synopsis": "Sinopsis", "f.style": "Gaya gambar (untuk AI)",
@@ -39,7 +50,7 @@ const T = {
     "pub.replace": "Ganti chapter jika sudah ada", "pub.draft": "Unggah sebagai draf (belum tampil)", "pub.cover": "Unggah sampul juga",
     "pub.meta": "Perbarui judul, sinopsis, genre", "pub.go": "Terbitkan", "pub.confirm": "Chapter ini akan tampil untuk pembaca. Lanjutkan?",
     "pub.hint": "Untuk Mangaters, isi alamat situs dan kunci API di Pengaturan. Terjemahan terbit sebagai komik terpisah, mis. judul-en.",
-    "pg.add": "Tambah halaman (pilih beberapa gambar sekaligus, urut sesuai nama file)", "pg.none": "Belum ada halaman.",
+    "pg.add": "Tambah halaman: pilih beberapa gambar sekaligus (urut sesuai nama file), atau satu file ZIP/CBZ", "pg.none": "Belum ada halaman.",
     "set.title": "Pengaturan", "set.hint": "Kunci API disimpan di file .env di folder komik Anda, hanya di komputer ini. Kosongkan kolom untuk tidak mengubahnya.",
     "set.defaults": "Pilihan bawaan", "set.image": "Sumber gambar AI", "set.llm": "AI teks (naskah & terjemahan)", "set.saved": "tersimpan",
     "set.notset": "belum diisi", "set.clear": "Hapus kunci", "set.mangaters": "Mangaters", "set.url": "Alamat situs (mis. https://mangaters.example.com)",
@@ -58,7 +69,18 @@ const T = {
   },
   en: {
     "nav.comics": "Comics", "nav.settings": "Settings",
-    "home.title": "My comics", "home.empty": "No comics yet. Create the first one below.",
+    "home.hello": "What do you want to make today?", "home.sub": "Pick one. Every feature is also available inside each comic.",
+    "home.new": "New comic", "home.new.d": "Write your own script, then fill the art with AI or your own drawings.",
+    "home.ai": "Script from an idea (AI)", "home.ai.d": "Describe the idea; AI lays out pages, panels and dialogue.",
+    "home.own": "Comic from my own art", "home.own.d": "Upload your drawings, then add speech balloons.",
+    "home.translate": "Translate a finished comic", "home.translate.d": "Upload pages (images, ZIP or CBZ); the text is translated automatically.",
+    "home.export": "Download & publish", "home.export.d": "ZIP, CBZ, PDF, or publish to Mangaters from an existing comic.",
+    "home.settings": "Settings & API keys", "home.settings.d": "OpenAI, Gemini, Claude, Replicate, Mangaters, updates.",
+    "home.ai.ph": "A girl finds a talking sword in the night market...", "home.ai.hint": "Needs a text AI API key in Settings.",
+    "home.own.files": "Your artwork (one image = one panel, ordered by file name)", "home.files": "files selected", "home.needFiles": "Choose image files first.",
+    "home.tr.files": "Comic pages (several images, or one ZIP/CBZ file)", "home.tr.hint": "After uploading, click \"Translate pages\". Needs a vision AI API key in Settings.",
+    "home.tr.go": "Upload & continue", "home.export.pick": "Pick a comic below, open its chapter, then the \"Export & Publish\" tab.", "home.export.none": "No comics yet. Create or upload one first.",
+    "home.title": "My comics", "home.empty": "No comics yet. Start with one of the options above.",
     "home.new": "New comic", "f.title": "Title", "f.language": "Script language", "f.format": "Format",
     "f.type": "Type", "f.status": "Status", "f.alt": "Alternative title", "f.author": "Writer", "f.artist": "Artist",
     "f.genres": "Genres (comma separated)", "f.synopsis": "Synopsis", "f.style": "Art style (for AI)",
@@ -92,7 +114,7 @@ const T = {
     "pub.replace": "Replace the chapter if it exists", "pub.draft": "Upload as draft (hidden)", "pub.cover": "Upload the cover too",
     "pub.meta": "Update title, synopsis, genres", "pub.go": "Publish", "pub.confirm": "This chapter will be visible to readers. Continue?",
     "pub.hint": "For Mangaters, set the site address and API key in Settings. Translations publish as separate comics, e.g. title-en.",
-    "pg.add": "Add pages (select several images at once, ordered by file name)", "pg.none": "No pages yet.",
+    "pg.add": "Add pages: select several images at once (ordered by file name), or one ZIP/CBZ file", "pg.none": "No pages yet.",
     "set.title": "Settings", "set.hint": "API keys are stored in a .env file in your comics folder, on this computer only. Leave a field empty to keep it unchanged.",
     "set.defaults": "Defaults", "set.image": "AI image source", "set.llm": "AI for text (script & translation)", "set.saved": "saved",
     "set.notset": "not set", "set.clear": "Remove key", "set.mangaters": "Mangaters", "set.url": "Site address (e.g. https://mangaters.example.com)",
@@ -214,25 +236,107 @@ window.addEventListener("hashchange", route);
 document.getElementById("langToggle").onclick = () => { LANG = LANG === "id" ? "en" : "id"; localStorage.setItem("c69lang", LANG); route(); };
 
 // ---------------- home ----------------
+const TILES = [
+  ["new", "✏️"], ["ai", "✨"], ["own", "🖌️"], ["translate", "🌐"], ["export", "📦"], ["settings", "⚙️"],
+];
+let HOME_MODE = "";
 async function viewHome() {
   const { projects } = await api("GET", "projects");
-  const form = { title: el("input", { placeholder: "Pedang Bulan Merah" }), language: select(langOptions(), "id"),
-    format: select([["webtoon", "Webtoon"], ["page", "Manga / komik halaman"]], "webtoon"), type: select(TYPES, "Manhwa") };
-  $app().replaceChildren(
-    el("h1", {}, t("home.title")),
+  const formBox = el("div", { id: "homeForm" });
+  const listBox = el("div", { id: "comicList" });
+  const pick = (mode) => {
+    if (mode === "settings") { location.hash = "#/settings"; return; }
+    HOME_MODE = HOME_MODE === mode ? "" : mode;
+    drawTiles(); drawForm();
+    (mode === "export" ? listBox : formBox).scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  const tilesBox = el("div", { class: "tiles" });
+  const drawTiles = () => tilesBox.replaceChildren(...TILES.map(([k, icon]) =>
+    el("button", { class: "tile" + (HOME_MODE === k ? " on" : ""), onclick: () => pick(k) },
+      el("span", { class: "tile-icon" }, icon), el("b", {}, t("home." + k)), el("span", { class: "muted small" }, t("home." + k + ".d")))));
+
+  // shared fields
+  const F = () => ({ title: el("input", { placeholder: "Pedang Bulan Merah" }), language: select(langOptions(), LANG === "id" ? "id" : "en"),
+    format: select([["webtoon", "Webtoon"], ["page", "Manga / " + t("sc.page").toLowerCase()]], "webtoon"), type: select(TYPES, "Manhwa") });
+  async function createComic(f, extra) {
+    const r = await api("POST", "projects", { title: f.title.value, language: f.language.value, format: f.format.value, type: f.type.value, ...(extra || {}) });
+    return r.slug;
+  }
+  const go = (slug, tab) => (location.hash = `#/p/${encodeURIComponent(slug)}/c/1/${tab}`);
+
+  function drawForm() {
+    const f = F();
+    const basic = el("div", { class: "fields" }, field(t("f.title"), f.title), field(t("f.language"), f.language), field(t("f.format"), f.format), field(t("f.type"), f.type));
+    let card = null;
+    if (HOME_MODE === "new") {
+      card = [basic, el("div", { class: "spacer" }), el("button", { onclick: safe(async () => {
+        const slug = await createComic(f);
+        await api("POST", `projects/${slug}/chapters`, { number: 1, title: "", pages: 1 });
+        go(slug, "script");
+      }) }, t("create"))];
+    }
+    if (HOME_MODE === "ai") {
+      const idea = el("textarea", { placeholder: t("home.ai.ph") }), pages = el("input", { type: "number", value: 3, min: 1 });
+      card = [basic, field(t("sc.idea"), idea), el("div", { class: "fields" }, field(t("sc.pagesN"), pages)), el("div", { class: "hint" }, t("home.ai.hint")),
+        el("button", { onclick: safe(async (ev) => {
+          ev.currentTarget.disabled = true;
+          const slug = await createComic(f, { synopsis: idea.value });
+          await api("POST", `projects/${slug}/chapters`, { number: 1, title: "", pages: 1 });
+          await runJob(slug, 1, "script", { idea: idea.value, pages: pages.value }, () => go(slug, "script"));
+        }) }, t("sc.write"))];
+    }
+    if (HOME_MODE === "own") {
+      let files = [];
+      const count = el("span", { class: "muted small" }, "");
+      card = [basic, el("label", {}, t("home.own.files")),
+        el("div", { class: "row" }, filePicker("image/*", true, (fs) => { files = fs.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); count.textContent = `${files.length} ${t("home.files")}`; }, "＋ " + t("upload")), count),
+        el("div", { class: "spacer" }),
+        el("button", { onclick: safe(async (ev) => {
+          if (!files.length) throw new Error(t("home.needFiles"));
+          ev.currentTarget.disabled = true;
+          const slug = await createComic(f);
+          await api("POST", `projects/${slug}/chapters`, { number: 1, title: "", pages: 1 });
+          const data = (await api("GET", `projects/${slug}/chapters/1`)).data;
+          data.pages = files.map(() => ({ layout: [1], panels: [{ description: "", balloons: [] }] }));
+          const C = await api("PUT", `projects/${slug}/chapters/1`, data);
+          const ids = C.data.pages.map((p) => p.panels[0].id);
+          for (let k = 0; k < files.length; k++) await upload(`projects/${slug}/chapters/1/panels/${ids[k]}/image`, files[k]);
+          go(slug, "script");
+        }) }, t("create"))];
+    }
+    if (HOME_MODE === "translate") {
+      let files = [];
+      const count = el("span", { class: "muted small" }, "");
+      const to = select(langOptions(), LANG === "id" ? "id" : "en");
+      f.language.value = "ko";
+      card = [el("div", { class: "fields" }, field(t("f.title"), f.title), field(t("tr.from"), f.language), field(t("tr.to"), to), field(t("f.type"), f.type)),
+        el("label", {}, t("home.tr.files")),
+        el("div", { class: "row" }, filePicker("image/*,.zip,.cbz", true, (fs) => { files = fs.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); count.textContent = `${files.length} ${t("home.files")}`; }, "＋ " + t("upload")), count),
+        el("div", { class: "hint" }, t("home.tr.hint")),
+        el("button", { onclick: safe(async (ev) => {
+          if (!files.length) throw new Error(t("home.needFiles"));
+          ev.currentTarget.disabled = true;
+          const slug = await createComic(f);
+          await api("POST", `projects/${slug}/chapters`, { number: 1, title: "", kind: "images", language: f.language.value });
+          for (const file of files) await upload(`projects/${slug}/chapters/1/page-image`, file);
+          sessionStorage.setItem("c69to", to.value);
+          go(slug, "translate");
+        }) }, t("home.tr.go"))];
+    }
+    if (HOME_MODE === "export") {
+      card = [el("p", {}, t(projects.length ? "home.export.pick" : "home.export.none"))];
+    }
+    formBox.replaceChildren(...(card ? [el("div", { class: "card" }, el("h2", {}, t("home." + HOME_MODE)), ...card)] : []));
+  }
+
+  listBox.replaceChildren(el("h2", { style: "margin-top:28px" }, t("home.title")),
     projects.length ? el("div", { class: "grid" }, projects.map((p) =>
-      el("a", { class: "comic-card", href: `#/p/${encodeURIComponent(p.slug)}` },
+      el("a", { class: "comic-card", href: `#/p/${encodeURIComponent(p.slug)}/chapters` },
         el("div", { class: "cover", style: p.cover ? `background-image:url('${fileUrl(p.slug, p.cover, 1)}')` : "" }, p.cover ? "" : "💬"),
         el("div", { class: "meta" }, el("b", {}, p.title), el("div", { class: "small muted" },
-          el("span", { class: "tag " + p.type }, p.type), `${p.chapters} ${t("chapters")} · ${p.language}`))))) : el("p", { class: "muted" }, t("home.empty")),
-    el("div", { class: "spacer" }),
-    el("div", { class: "card" }, el("h2", {}, t("home.new")),
-      el("div", { class: "fields" }, field(t("f.title"), form.title), field(t("f.language"), form.language), field(t("f.format"), form.format), field(t("f.type"), form.type)),
-      el("div", { class: "spacer" }),
-      el("button", { onclick: safe(async () => {
-        const r = await api("POST", "projects", { title: form.title.value, language: form.language.value, format: form.format.value, type: form.type.value });
-        location.hash = `#/p/${encodeURIComponent(r.slug)}`;
-      }) }, t("create"))));
+          el("span", { class: "tag " + p.type }, p.type), `${p.chapters} ${t("chapters")} · ${p.language}`))))) : el("p", { class: "muted" }, t("home.empty")));
+  drawTiles(); drawForm();
+  $app().replaceChildren(el("h1", {}, t("home.hello")), el("p", { class: "muted" }, t("home.sub")), tilesBox, formBox, listBox);
 }
 
 // ---------------- project ----------------
@@ -483,7 +587,7 @@ function tabTranslate({ slug, num, C, body }) {
 }
 
 function tabTranslateImages({ slug, num, C, body }) {
-  const to = select(langOptions().filter(([v]) => v !== C.language), C.translations[0] || Object.keys(C.rendered).find((l) => l !== C.language) || "id");
+  const to = select(langOptions().filter(([v]) => v !== C.language), sessionStorage.getItem("c69to") || C.translations[0] || Object.keys(C.rendered).find((l) => l !== C.language) || "id");
   const from = select(langOptions(), C.language);
   const prov = select([["", "(" + t("set.defaults").toLowerCase() + ")"], ...INFO.llm], "");
   const det = select([["llm", t("tr.det.llm")], ["local", t("tr.det.local")]], "llm");
@@ -528,7 +632,7 @@ function tabPages({ slug, num, C, body }) {
     if (!pages.length) grid.replaceChildren(el("p", { class: "muted" }, t("pg.none")));
   }
   draw();
-  body.append(el("div", { class: "card" }, el("p", {}, t("pg.add")), filePicker("image/*", true, safe(async (files) => {
+  body.append(el("div", { class: "card" }, el("p", {}, t("pg.add")), filePicker("image/*,.zip,.cbz", true, safe(async (files) => {
     files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
     for (const f of files) { Object.assign(C, await upload(`projects/${slug}/chapters/${num}/page-image`, f)); draw(); }
     toast(t("saved"));
