@@ -4,6 +4,17 @@
 // ---------------- i18n ----------------
 const T = {
   id: {
+    "nav.make": "Buat & terjemahkan", "nav.manage": "Kelola", "home.open": "Buka",
+    "ft.how": "Cara kerjanya", "ft.aboutComic": "Tentang komiknya", "ft.needTitle": "Isi judul komiknya dulu.", "ft.needIdea": "Tulis idenya dulu.",
+    "ft.noFiles": "Belum ada file dipilih.", "ft.pickImages": "Pilih gambar", "ft.pickFiles": "Pilih file", "f.title.ph": "Judul komik",
+    "ft.new.go": "Buat komik & mulai menulis", "ft.own.go": "Buat komik dari gambar ini",
+    "ft.tr.link": "Tempel link chapter", "ft.tr.go": "Terjemahkan", "ft.tr.files": "Terjemahkan file ini", "ft.or": "atau",
+    "ft.more": "Lebih banyak link, judul, dan jenis (opsional)", "ft.moreLinks": "Link lain, satu per baris (opsional)",
+    "ft.translate.h1": "Tempel link halaman chapter dari situs web, lalu klik Terjemahkan.", "ft.translate.h2": "comic69 mengambil semua gambar komik di halaman itu.",
+    "ft.translate.h3": "AI mendeteksi balon percakapan dan menerjemahkan teksnya.", "ft.translate.h4": "Balon dibersihkan dan diisi terjemahan. Periksa hasilnya, lalu unduh atau terbitkan.",
+    "ft.ai.h1": "Tulis ide ceritanya, sepanjang atau sependek apa pun.", "ft.ai.h2": "AI menyusun halaman, panel, dan dialog.", "ft.ai.h3": "Periksa dan ubah naskahnya.", "ft.ai.h4": "Lanjut ke gambar: buat dengan AI atau unggah karya Anda.",
+    "ft.own.h1": "Pilih gambar karya Anda. Satu gambar menjadi satu panel, urut sesuai nama file.", "ft.own.h2": "Tambahkan balon kata di tiap panel.", "ft.own.h3": "Lihat pratinjau halamannya.", "ft.own.h4": "Unduh atau terbitkan.",
+    "ft.new.h1": "Isi judul dan jenis komiknya.", "ft.new.h2": "Tulis naskah: halaman, panel, dan balon kata.", "ft.new.h3": "Isi gambar tiap panel dengan AI atau karya Anda.", "ft.new.h4": "Pratinjau, terjemahkan, lalu terbitkan.",
     "fl.title": "Sedang menerjemahkan komik dari link...", "fl.done": "Selesai! Hasil terjemahan ada di bawah.", "fl.failed": "Terjemahan berhenti",
     "fl.s1": "Mengambil gambar dari halaman", "fl.s2": "Mendeteksi balon percakapan", "fl.s3": "Menerjemahkan teks", "fl.s4": "Mengedit gambar dengan terjemahan",
     "lk.fromLink": "Dari link", "lk.fromFile": "Dari file di komputer", "lk.go": "Ambil halaman", "lk.added": "halaman ditambahkan",
@@ -67,11 +78,11 @@ const T = {
     "step.pages": "Masukkan halaman komik yang sudah jadi: unggah file (gambar, ZIP, CBZ) atau tempel link. Urut dari halaman pertama.",
     "prov.auto": "Otomatis", "prov.autoNone": "Otomatis (belum ada kunci AI, isi di Pengaturan)",
     "err.nokey": "Kunci API untuk AI ini belum diisi.", "err.badkey": "Kunci API ditolak. Periksa lagi kuncinya.", "err.quota": "Kuota atau batas pemakaian AI habis. Coba lagi nanti atau periksa tagihan akun AI Anda.",
-    "home.hello": "Mau bikin apa hari ini?", "home.sub": "Pilih salah satu. Semua fitur juga tersedia di dalam setiap komik.",
+    "home.hello": "Mau bikin apa hari ini?", "home.sub": "Setiap fitur punya halamannya sendiri. Pilih yang ingin Anda kerjakan.",
     "home.new": "Buat komik baru", "home.new.d": "Tulis naskah sendiri, lalu isi gambarnya dengan AI atau karya Anda.",
     "home.ai": "Naskah dari ide (AI)", "home.ai.d": "Tulis idenya, AI menyusun halaman, panel, dan dialog.",
     "home.own": "Komik dari gambar sendiri", "home.own.d": "Unggah gambar karya Anda, lalu tambahkan balon kata.",
-    "home.translate": "Terjemahkan komik jadi", "home.translate.d": "Tempel link atau unggah halaman (gambar, ZIP, CBZ), teksnya diterjemahkan otomatis.",
+    "home.translate": "Terjemahkan komik", "home.translate.d": "Tempel link atau unggah halaman (gambar, ZIP, CBZ), teksnya diterjemahkan otomatis.",
     "home.export": "Unduh & terbitkan", "home.export.d": "ZIP, CBZ, PDF, atau terbit ke Mangaters dari komik yang ada.",
     "home.settings": "Pengaturan & kunci API", "home.settings.d": "OpenAI, Gemini, Claude, Replicate, Mangaters, pembaruan.",
     "home.ai.ph": "Seorang gadis menemukan pedang yang bisa bicara di pasar malam...", "home.ai.hint": "Butuh kunci API AI teks di Pengaturan.",
@@ -130,6 +141,17 @@ const T = {
     "act.translate_images": "Menerjemahkan halaman", "act.publish": "Menerbitkan",
   },
   en: {
+    "nav.make": "Make & translate", "nav.manage": "Manage", "home.open": "Open",
+    "ft.how": "How it works", "ft.aboutComic": "About the comic", "ft.needTitle": "Give the comic a title first.", "ft.needIdea": "Write the idea first.",
+    "ft.noFiles": "No files chosen yet.", "ft.pickImages": "Choose images", "ft.pickFiles": "Choose files", "f.title.ph": "Comic title",
+    "ft.new.go": "Create comic & start writing", "ft.own.go": "Create comic from these images",
+    "ft.tr.link": "Paste a chapter link", "ft.tr.go": "Translate", "ft.tr.files": "Translate these files", "ft.or": "or",
+    "ft.more": "More links, title and type (optional)", "ft.moreLinks": "Other links, one per line (optional)",
+    "ft.translate.h1": "Paste the link of a chapter page on a website, then click Translate.", "ft.translate.h2": "comic69 collects every comic image on that page.",
+    "ft.translate.h3": "AI finds the speech balloons and translates the text.", "ft.translate.h4": "Balloons are cleaned and re-lettered. Check the result, then download or publish.",
+    "ft.ai.h1": "Write the story idea, long or short.", "ft.ai.h2": "AI lays out pages, panels and dialogue.", "ft.ai.h3": "Check and edit the script.", "ft.ai.h4": "Go on to the art: generate it or upload your own.",
+    "ft.own.h1": "Choose your artwork. One image becomes one panel, ordered by file name.", "ft.own.h2": "Add speech balloons to each panel.", "ft.own.h3": "Preview the pages.", "ft.own.h4": "Download or publish.",
+    "ft.new.h1": "Fill in the title and type.", "ft.new.h2": "Write the script: pages, panels and balloons.", "ft.new.h3": "Fill each panel with AI art or your own.", "ft.new.h4": "Preview, translate, then publish.",
     "fl.title": "Translating the comic from the link...", "fl.done": "Done! The translation is below.", "fl.failed": "Translation stopped",
     "fl.s1": "Getting the images from the page", "fl.s2": "Finding the speech balloons", "fl.s3": "Translating the text", "fl.s4": "Writing the translation into the images",
     "lk.fromLink": "From a link", "lk.fromFile": "From files on this computer", "lk.go": "Get pages", "lk.added": "pages added",
@@ -193,7 +215,7 @@ const T = {
     "step.pages": "Add the finished comic pages: upload files (images, ZIP, CBZ) or paste a link. First page first.",
     "prov.auto": "Automatic", "prov.autoNone": "Automatic (no AI key yet, add one in Settings)",
     "err.nokey": "This AI has no API key yet.", "err.badkey": "The API key was rejected. Check it again.", "err.quota": "AI quota or rate limit reached. Try later or check your AI account billing.",
-    "home.hello": "What do you want to make today?", "home.sub": "Pick one. Every feature is also available inside each comic.",
+    "home.hello": "What do you want to make today?", "home.sub": "Every feature has its own page. Pick what you want to do.",
     "home.new": "New comic", "home.new.d": "Write your own script, then fill the art with AI or your own drawings.",
     "home.ai": "Script from an idea (AI)", "home.ai.d": "Describe the idea; AI lays out pages, panels and dialogue.",
     "home.own": "Comic from my own art", "home.own.d": "Upload your drawings, then add speech balloons.",
@@ -395,7 +417,7 @@ async function route() {
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
   document.querySelectorAll("[data-t]").forEach((n) => (n.textContent = t(n.dataset.t)));
   document.getElementById("langToggle").textContent = LANG === "id" ? "EN" : "ID";
-  const section = { settings: "settings", ai: "ai", comics: "comics", p: "comics" }[parts[0]] || "home";
+  const section = { settings: "settings", ai: "ai", comics: "comics", p: "comics", translate: "translate", idea: "idea", own: "own", new: "new" }[parts[0]] || "home";
   drawSide(section);
   window.scrollTo(0, 0);
   try {
@@ -403,6 +425,7 @@ async function route() {
     if (parts[0] === "ai" && parts[1]) return await viewConnect(parts[1]);
     if (parts[0] === "ai") return await viewAI();
     if (parts[0] === "comics") return await viewComics();
+    if (FEATURE_OF[parts[0]]) return await viewFeature(parts[0]);
     if (parts[0] === "p" && parts[2] === "c") return await viewChapter(parts[1], parts[3], parts[4] || "");
     if (parts[0] === "p") return await viewProject(parts[1], parts[2] || "chapters");
     return await viewHome();
@@ -417,126 +440,134 @@ window.addEventListener("focus", async () => {
   try { const i = await api("GET", "info"); if (INFO.version && i.version !== INFO.version) location.reload(); else { INFO = i; drawSide(document.querySelector("[data-nav].on")?.dataset.nav); } } catch (e) { /* offline */ }
 });
 
-// ---------------- home ----------------
-const TILES = [["new", "✏️"], ["ai", "✨"], ["own", "🖌️"], ["translate", "🌐"]];
-let HOME_MODE = "";
+// ---------------- home: an entrance to every feature ----------------
+const FEATURES = [["translate", "🌐", "translate"], ["ai", "✨", "idea"], ["own", "🖌️", "own"], ["new", "✏️", "new"]];
+const FEATURE_OF = Object.fromEntries(FEATURES.map(([k, icon, r]) => [r, [k, icon]]));
 async function viewHome() {
   const { projects } = await api("GET", "projects");
-  const formBox = el("div", { id: "homeForm" });
-  const listBox = el("div", { id: "comicList" });
-  const pick = (mode) => {
-    if (mode === "settings") { location.hash = "#/settings"; return; }
-    HOME_MODE = HOME_MODE === mode ? "" : mode;
-    drawTiles(); drawForm();
-    (mode === "export" ? listBox : formBox).scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-  const tilesBox = el("div", { class: "tiles" });
-  const drawTiles = () => tilesBox.replaceChildren(...TILES.map(([k, icon]) =>
-    el("button", { class: "tile" + (HOME_MODE === k ? " on" : ""), onclick: () => pick(k) },
-      el("span", { class: "tile-icon" }, icon), el("b", {}, t("home." + k)), el("span", { class: "muted small" }, t("home." + k + ".d")))));
+  const auto = (INFO.auto || {}).llm;
+  const recent = projects.slice(0, 7);
+  $app().replaceChildren(
+    el("div", { class: "hero" }, el("h1", {}, t("home.hello")), el("p", {}, t("home.sub")),
+      el("div", { class: "row" },
+        el("a", { class: "btn big", href: "#/translate" }, "🌐 " + t("home.translate")),
+        el("a", { class: "btn ghost big", href: "#/idea" }, "✨ " + t("home.ai")),
+        auto ? null : el("a", { class: "badge warn", href: "#/ai" }, "⚠ " + t("side.ai.off")))),
+    el("div", { class: "section-title" }, el("h2", {}, t("home.start"))),
+    el("div", { class: "tiles" }, ...FEATURES.map(([k, icon, r]) => el("a", { class: "tile", href: "#/" + r },
+      el("span", { class: "tile-icon" }, icon), el("b", {}, t("home." + k)), el("span", { class: "muted small" }, t("home." + k + ".d")),
+      el("span", { class: "tile-go" }, t("home.open") + " →")))),
+    el("div", { class: "section-title" }, el("h2", {}, t("home.title")), projects.length > recent.length ? el("a", { href: "#/comics" }, t("home.all") + " →") : null),
+    projects.length ? comicGrid(recent) : el("div", { class: "empty-state" }, el("div", { class: "big" }, "📚"), t("home.empty")));
+}
 
-  // shared fields
-  const F = () => ({ title: el("input", { placeholder: "Pedang Bulan Merah" }), language: select(langOptions(), LANG === "id" ? "id" : "en"),
-    format: select([["webtoon", "Webtoon"], ["page", "Manga / " + t("sc.page").toLowerCase()]], "webtoon"), type: select(TYPES, "Manhwa") });
-  async function createComic(f, extra) {
+// ---------------- one page per feature ----------------
+const TYPES_DEFAULT = "Manhwa";
+async function viewFeature(fname) {
+  const [mode, icon] = FEATURE_OF[fname];
+  const f = { title: el("input", { placeholder: t("f.title.ph") }), language: select(langOptions(), LANG === "id" ? "id" : "en"),
+    format: select([["webtoon", "Webtoon"], ["page", "Manga / " + t("sc.page").toLowerCase()]], "webtoon"), type: select(TYPES, TYPES_DEFAULT) };
+  async function createComic(extra) {
     const r = await api("POST", "projects", { title: f.title.value, language: f.language.value, format: f.format.value, type: f.type.value, ...(extra || {}) });
     return r.slug;
   }
   const go = (slug, tab) => (location.hash = `#/p/${encodeURIComponent(slug)}/c/1/${tab}`);
+  const basic = el("div", { class: "fields" }, field(t("f.title"), f.title), field(t("f.language"), f.language), field(t("f.format"), f.format), field(t("f.type"), f.type));
+  let main = [];
 
-  function drawForm() {
-    const f = F();
-    const basic = el("div", { class: "fields" }, field(t("f.title"), f.title), field(t("f.language"), f.language), field(t("f.format"), f.format), field(t("f.type"), f.type));
-    let card = null;
-    if (HOME_MODE === "new") {
-      card = [basic, el("div", { class: "spacer" }), el("button", { onclick: safe(async () => {
-        const slug = await createComic(f);
+  if (mode === "new") {
+    main = [el("div", { class: "card" }, el("h2", {}, t("ft.aboutComic")), basic, el("div", { class: "spacer" }),
+      el("button", { class: "big", onclick: safe(async () => {
+        if (!f.title.value.trim()) throw new Error(t("ft.needTitle"));
+        const slug = await createComic();
         await api("POST", `projects/${slug}/chapters`, { number: 1, title: "", pages: 1 });
         go(slug, "script");
-      }) }, t("create"))];
-    }
-    if (HOME_MODE === "ai") {
-      const idea = el("textarea", { placeholder: t("home.ai.ph") }), pages = el("input", { type: "number", value: 3, min: 1 });
-      card = [basic, field(t("sc.idea"), idea), el("div", { class: "fields" }, field(t("sc.pagesN"), pages)), aiStatus(),
-        el("button", { onclick: safe(async (ev) => {
-          if (!(INFO.auto || {}).llm) { location.hash = "#/ai"; return; }
-          ev.currentTarget.disabled = true;
-          const slug = await createComic(f, { synopsis: idea.value });
-          await api("POST", `projects/${slug}/chapters`, { number: 1, title: "", pages: 1 });
-          go(slug, "script");  // open the chapter right away; it fills in when the AI is done
-          await runJob(slug, 1, "script", { idea: idea.value, pages: pages.value }, () => route());
-        }) }, t("sc.write"))];
-    }
-    if (HOME_MODE === "own") {
-      let files = [];
-      const count = el("span", { class: "muted small" }, "");
-      card = [basic, el("label", {}, t("home.own.files")),
-        el("div", { class: "row" }, filePicker("image/*", true, (fs) => { files = fs.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); count.textContent = `${files.length} ${t("home.files")}`; }, "＋ " + t("upload")), count),
-        el("div", { class: "spacer" }),
-        el("button", { onclick: safe(async (ev) => {
-          if (!files.length) throw new Error(t("home.needFiles"));
-          ev.currentTarget.disabled = true;
-          const slug = await createComic(f);
-          await api("POST", `projects/${slug}/chapters`, { number: 1, title: "", pages: 1 });
-          const data = (await api("GET", `projects/${slug}/chapters/1`)).data;
-          data.pages = files.map(() => ({ layout: [1], panels: [{ description: "", balloons: [] }] }));
-          const C = await api("PUT", `projects/${slug}/chapters/1`, data);
-          const ids = C.data.pages.map((p) => p.panels[0].id);
-          for (let k = 0; k < files.length; k++) await upload(`projects/${slug}/chapters/1/panels/${ids[k]}/image`, files[k]);
-          go(slug, "script");
-        }) }, t("create"))];
-    }
-    if (HOME_MODE === "translate") {
-      let files = [];
-      const count = el("span", { class: "muted small" }, "");
-      const to = select(langOptions(), LANG === "id" ? "id" : "en");
-      const links = el("textarea", { placeholder: t("lk.ph"), rows: 3 });
-      f.language.value = "ko";
-      card = [el("div", { class: "fields" }, field(t("f.title"), f.title), field(t("tr.from"), f.language), field(t("tr.to"), to), field(t("f.type"), f.type)),
-        el("div", { class: "fields", style: "grid-template-columns:repeat(auto-fit,minmax(300px,1fr))" },
-          el("div", { class: "card sub" }, el("h3", {}, "🔗 " + t("lk.fromLink")), el("p", { class: "muted small" }, t("lk.d")), links),
-          el("div", { class: "card sub" }, el("h3", {}, "📁 " + t("lk.fromFile")), el("p", { class: "muted small" }, t("home.tr.files")),
-            el("div", { class: "row" }, filePicker("image/*,.zip,.cbz", true, (fs) => { files = fs.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })); count.textContent = `${files.length} ${t("home.files")}`; }, "＋ " + t("upload")), count))),
-        aiStatus(), el("p", { class: "muted small" }, t("lk.rights")),
-        el("button", { class: "big", onclick: safe(async (ev) => {
-          const hasLinks = /https?:\/\//.test(links.value);
-          if (!files.length && !hasLinks) throw new Error(t("lk.need"));
-          ev.currentTarget.disabled = true;
-          if (!f.title.value.trim()) f.title.value = hasLinks ? t("lk.untitled") : (files[0].name.replace(/\.[^.]+$/, "") || t("lk.untitled"));
-          const slug = await createComic(f);
-          await api("POST", `projects/${slug}/chapters`, { number: 1, title: "", kind: "images", language: f.language.value });
-          sessionStorage.setItem("c69to", to.value);
-          for (const file of files) await upload(`projects/${slug}/chapters/1/page-image`, file);
-          if (hasLinks && !files.length) {
-            const { job } = await api("POST", `projects/${slug}/chapters/1/run`, { action: "translate_link", params: { links: links.value, to: to.value, from: f.language.value } });
-            sessionStorage.setItem(`c69flow-${slug}-1`, job);
-            go(slug, "translate");
-          } else if (hasLinks) {
-            go(slug, "pages");
-            const { job } = await api("POST", `projects/${slug}/chapters/1/pages-from-links`, { links: links.value });
-            watchJob(job, () => go(slug, "translate"), t("lk.fromLink"), () => route());
-          } else go(slug, "translate");
-        }) }, t("home.tr.go"))];
-    }
-    if (HOME_MODE === "export") {
-      card = [el("p", {}, t(projects.length ? "home.export.pick" : "home.export.none"))];
-    }
-    formBox.replaceChildren(...(card ? [el("div", { class: "card" }, el("h2", {}, t("home." + HOME_MODE)), ...card)] : []));
+      }) }, t("ft.new.go")))];
+  }
+  if (mode === "ai") {
+    const idea = el("textarea", { placeholder: t("home.ai.ph"), rows: 6 }), pages = el("input", { type: "number", value: 3, min: 1 });
+    main = [aiStatus(),
+      el("div", { class: "card" }, el("h2", {}, t("sc.idea")), idea, el("div", { class: "fields" }, field(t("sc.pagesN"), pages))),
+      el("div", { class: "card" }, el("h2", {}, t("ft.aboutComic")), basic),
+      el("button", { class: "big", onclick: safe(async (ev) => {
+        if (!(INFO.auto || {}).llm) { location.hash = "#/ai"; return; }
+        if (!idea.value.trim()) throw new Error(t("ft.needIdea"));
+        if (!f.title.value.trim()) f.title.value = idea.value.trim().split(/\s+/).slice(0, 5).join(" ");
+        ev.currentTarget.disabled = true;
+        const slug = await createComic({ synopsis: idea.value });
+        await api("POST", `projects/${slug}/chapters`, { number: 1, title: "", pages: 1 });
+        go(slug, "script");
+        await runJob(slug, 1, "script", { idea: idea.value, pages: pages.value }, () => route());
+      }) }, "✨ " + t("sc.write"))];
+  }
+  if (mode === "own") {
+    let files = [];
+    const list = el("div", { class: "file-list muted small" }, t("ft.noFiles"));
+    main = [el("div", { class: "card drop" }, el("div", { class: "drop-icon" }, "🖼️"), el("h2", {}, t("home.own.files")),
+        filePicker("image/*", true, (fs) => { files = fs.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+          list.replaceChildren(`${files.length} ${t("home.files")}: `, files.slice(0, 6).map((x) => x.name).join(", ") + (files.length > 6 ? " …" : "")); }, "＋ " + t("ft.pickImages")), list),
+      el("div", { class: "card" }, el("h2", {}, t("ft.aboutComic")), basic),
+      el("button", { class: "big", onclick: safe(async (ev) => {
+        if (!files.length) throw new Error(t("home.needFiles"));
+        if (!f.title.value.trim()) throw new Error(t("ft.needTitle"));
+        ev.currentTarget.disabled = true;
+        const slug = await createComic();
+        await api("POST", `projects/${slug}/chapters`, { number: 1, title: "", pages: 1 });
+        const data = (await api("GET", `projects/${slug}/chapters/1`)).data;
+        data.pages = files.map(() => ({ layout: [1], panels: [{ description: "", balloons: [] }] }));
+        const C = await api("PUT", `projects/${slug}/chapters/1`, data);
+        const ids = C.data.pages.map((p) => p.panels[0].id);
+        for (let k = 0; k < files.length; k++) await upload(`projects/${slug}/chapters/1/panels/${ids[k]}/image`, files[k]);
+        go(slug, "script");
+      }) }, t("ft.own.go"))];
+  }
+  if (mode === "translate") {
+    let files = [];
+    const to = select(langOptions(), LANG === "id" ? "id" : "en");
+    const link = el("input", { class: "big-input", placeholder: t("lk.ph"), type: "url" });
+    const more = el("textarea", { placeholder: t("ft.moreLinks"), rows: 3 });
+    const list = el("div", { class: "file-list muted small" }, t("ft.noFiles"));
+    f.language.value = "ko";
+    const start = safe(async (ev) => {
+      const links = [link.value, more.value].join("\n");
+      const hasLinks = /https?:\/\//.test(links);
+      if (!files.length && !hasLinks) throw new Error(t("lk.need"));
+      if (ev && ev.currentTarget) ev.currentTarget.disabled = true;
+      if (!f.title.value.trim()) f.title.value = hasLinks ? (new URL(links.match(/https?:\/\/\S+/)[0]).hostname + " · " + t("lk.untitled")) : (files[0].name.replace(/\.[^.]+$/, "") || t("lk.untitled"));
+      const slug = await createComic();
+      await api("POST", `projects/${slug}/chapters`, { number: 1, title: "", kind: "images", language: f.language.value });
+      sessionStorage.setItem("c69to", to.value);
+      for (const file of files) await upload(`projects/${slug}/chapters/1/page-image`, file);
+      if (hasLinks && !files.length) {
+        const { job } = await api("POST", `projects/${slug}/chapters/1/run`, { action: "translate_link", params: { links, to: to.value, from: f.language.value } });
+        sessionStorage.setItem(`c69flow-${slug}-1`, job);
+        go(slug, "translate");
+      } else if (hasLinks) {
+        go(slug, "pages");
+        const { job } = await api("POST", `projects/${slug}/chapters/1/pages-from-links`, { links });
+        watchJob(job, () => go(slug, "translate"), t("lk.fromLink"), () => route());
+      } else go(slug, "translate");
+    });
+    link.onkeydown = (e) => { if (e.key === "Enter") start(e); };
+    main = [aiStatus(),
+      el("div", { class: "card link-card" }, el("h2", {}, "🔗 " + t("ft.tr.link")), el("p", { class: "muted" }, t("lk.d")),
+        el("div", { class: "link-row" }, link, el("button", { class: "big", onclick: start }, t("ft.tr.go"))),
+        el("div", { class: "fields", style: "margin-top:6px" }, field(t("tr.from"), f.language), field(t("tr.to"), to)),
+        el("details", {}, el("summary", {}, t("ft.more")), more, el("div", { class: "fields" }, field(t("f.title"), f.title), field(t("f.type"), f.type)))),
+      el("div", { class: "or" }, t("ft.or")),
+      el("div", { class: "card drop" }, el("div", { class: "drop-icon" }, "📁"), el("h2", {}, t("lk.fromFile")), el("p", { class: "muted small" }, t("home.tr.files")),
+        filePicker("image/*,.zip,.cbz", true, (fs) => { files = fs.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+          list.replaceChildren(`${files.length} ${t("home.files")}: `, files.slice(0, 6).map((x) => x.name).join(", ") + (files.length > 6 ? " …" : "")); }, "＋ " + t("ft.pickFiles")), list,
+        el("div", { class: "spacer" }), el("button", { class: "ghost", onclick: start }, t("ft.tr.files"))),
+      el("p", { class: "muted small" }, t("lk.rights"))];
   }
 
-  const recent = projects.slice(0, 7);
-  listBox.replaceChildren(el("div", { class: "section-title" }, el("h2", {}, t("home.title")),
-      projects.length > recent.length ? el("a", { href: "#/comics" }, t("home.all") + " →") : null),
-    projects.length ? comicGrid(recent) : el("div", { class: "empty-state" }, el("div", { class: "big" }, "📚"), t("home.empty")));
-  drawTiles(); drawForm();
-  const auto = (INFO.auto || {}).llm;
-  const hero = el("div", { class: "hero" },
-    el("h1", {}, t("home.hello")), el("p", {}, t("home.sub")),
-    el("div", { class: "row" },
-      el("button", { class: "big", onclick: () => pick("new") }, "＋ " + t("home.newBtn")),
-      el("a", { class: "btn ghost big", href: "#/ai" }, auto ? "🤖 " + plabel(auto) : "🤖 " + t("nav.ai")),
-      auto ? null : el("span", { class: "badge warn" }, t("side.ai.off"))));
-  $app().replaceChildren(hero, el("div", { class: "section-title" }, el("h2", {}, t("home.start"))), tilesBox, formBox, listBox);
+  const how = [1, 2, 3, 4].map((i) => t(`ft.${mode}.h${i}`)).filter((x) => !x.startsWith("ft."));
+  $app().replaceChildren(
+    el("div", { class: "crumbs" }, el("a", { href: "#/" }, "← " + t("nav.home"))),
+    el("div", { class: "feat-head" }, el("span", { class: "feat-icon" }, icon), el("div", {}, el("h1", {}, t("home." + mode)), el("p", { class: "muted" }, t("home." + mode + ".d")))),
+    el("div", { class: "feat-layout" }, el("div", { class: "feat-main" }, ...main),
+      el("aside", { class: "card how" }, el("h3", {}, t("ft.how")), el("ol", {}, ...how.map((h) => el("li", {}, h))))));
 }
 
 function comicGrid(list, withAdd) {
@@ -545,7 +576,7 @@ function comicGrid(list, withAdd) {
       el("div", { class: "cover", style: p.cover ? `background-image:url('${fileUrl(p.slug, p.cover, 1)}')` : "" }, p.cover ? "" : (p.title || "?").trim()[0].toUpperCase()),
       el("div", { class: "meta" }, el("b", {}, p.title), el("div", { class: "small muted" },
         el("span", { class: "tag " + p.type }, p.type), `${p.chapters} ${t("chapters")}`)))),
-    withAdd ? el("a", { class: "comic-card add", href: "#/" }, el("span", { style: "font-size:2rem" }, "＋"), t("home.newBtn")) : null);
+    withAdd ? el("a", { class: "comic-card add", href: "#/new" }, el("span", { style: "font-size:2rem" }, "＋"), t("home.newBtn")) : null);
 }
 
 async function viewComics() {
