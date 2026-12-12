@@ -21,7 +21,23 @@ translation and a published chapter, with any AI agent or none at all.
   [Agent Skills](skills/) (`SKILL.md`) and an [`AGENTS.md`](AGENTS.md). No API key? The agent can
   do each creative step itself through JSON hand-off files.
 
-## Install
+## Easiest: the web app (no terminal)
+
+1. Install [Python](https://www.python.org/downloads/) (on Windows tick "Add python.exe to PATH").
+2. Download this repo: green **Code** button → **Download ZIP**, and unzip it.
+3. Double-click **`start-windows.bat`** (Windows) or **`start-mac.command`** (macOS; Linux: run it
+   from a terminal). The first run installs comic69, then your browser opens comic69.
+
+In the web app you create comics and characters, write the script with forms (or let AI draft it),
+upload your own drawings or generate panels with AI, preview pages, translate (scripts or finished
+pages) and publish to Mangaters. Put API keys in **Settings**; they are stored in `~/comic69/.env`
+on your computer. Comics are kept in `~/comic69/` (change with `comic69 ui --dir`).
+
+The app listens only on your own computer. To run it on a server later: set `COMIC69_UI_PASSWORD`,
+run `comic69 ui --host 0.0.0.0 --no-browser --dir /data/comics`, and put it behind HTTPS
+(a reverse proxy such as Caddy or nginx).
+
+## Install (command line)
 
 Python 3.10+.
 
@@ -72,6 +88,7 @@ comic69 translate images ./raw-chapter --from ko --to id --provider gemini --out
 | `translate script`, `translate images` | script translation; image-page translation |
 | `export --as cbz/pdf/folder` | package a chapter |
 | `publish` | send a chapter to Mangaters (or another target) |
+| `ui` | open the web app (`--dir`, `--port`, `--host`, `--no-browser`) |
 
 `comic69 <command> -h` shows every option. The folder and YAML format is in
 [docs/script-format.md](docs/script-format.md); design notes in [docs/design.md](docs/design.md).

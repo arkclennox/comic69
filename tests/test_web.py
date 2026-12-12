@@ -1,0 +1,107 @@
+"""The web UI's API: create a comic, edit a chapter, upload art, run jobs."""
+import io
+import json
+import sys
+import threading
+import time
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+import requests
+from PIL import Image
+
+from comic69.web.server import Workspace, make_handler
+
+FAKE_LLM = f"{sys.executable} {Path(__file__).parent / 'fake_llm.py'}"
+
+
+@pytest.fixture
+def ui(tmp_path, monkeypatch):
+    monkeypatch.setenv("COMIC69_LLM_PROVIDER", "command")
+    monkeypatch.setenv("COMIC69_LLM_CMD", FAKE_LLM)
+    ws = Workspace(tmp_path / "ws")
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), None)
+    port = srv.server_address[1]
+    srv.RequestHandlerClass = make_handler(ws, port)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{port}/api/"
+    s = requests.Session()
+    s.headers["X-Comic69"] = "1"
+
+    def call(method, path, **kw):
+        r = s.request(method, base + path, **kw)
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    def wait(job):
+        for _ in range(100):
+            j = call("GET", f"jobs/{job}")
+            if j["status"] != "running":
+                assert j["status"] == "done", j
+                return j["result"]
+            time.sleep(0.1)
+        raise AssertionError("job timeout")
+
+    yield call, wait, ws, s, base
+    srv.shutdown()
+
+
+def png(color="white", size=(400, 600)):
+    b = io.BytesIO()
+    Image.new("RGB", size, color).save(b, "PNG")
+    return b.getvalue()
+
+
+def test_full_flow(ui):
+    call, wait, ws, s, base = ui
+    slug = call("POST", "projects", json={"title": "Pedang Bulan", "language": "id"})["slug"]
+    call("POST", f"projects/{slug}/characters/rina", json={"name": "Rina", "description": "syal merah"})
+    call("POST", f"projects/{slug}/characters/rina/ref?name=r.png", data=png("red"))
+    call("POST", f"projects/{slug}/chapters", json={"number": 1, "title": "Awal", "pages": 1})
+    ch = call("GET", f"projects/{slug}/chapters/1")
+    data = ch["data"]
+    data["pages"][0]["panels"][0]["description"] = "Rina di pasar malam"
+    data["pages"][0]["panels"][0]["balloons"] = [{"type": "speech", "text": "Halo!"}]
+    ch = call("PUT", f"projects/{slug}/chapters/1", json=data)
+    pid = ch["data"]["pages"][0]["panels"][0]["id"]
+    call("POST", f"projects/{slug}/chapters/1/panels/{pid}/image?name=a.png", data=png("blue"))
+    wait(call("POST", f"projects/{slug}/chapters/1/run", json={"action": "generate", "params": {}})["job"])
+    pages = wait(call("POST", f"projects/{slug}/chapters/1/run", json={"action": "render", "params": {}})["job"])
+    assert pages and s.get(base + f"projects/{slug}/file", params={"path": pages[0]}).status_code == 200
+    wait(call("POST", f"projects/{slug}/chapters/1/run", json={"action": "translate_script", "params": {"to": "en"}})["job"])
+    assert call("GET", f"projects/{slug}/chapters/1/i18n/en")["items"]
+    where = wait(call("POST", f"projects/{slug}/chapters/1/run", json={"action": "publish", "params": {"target": "folder", "lang": "en"}})["job"])
+    assert (Path(where) / "metadata.json").exists()
+
+
+def test_image_chapter_translation(ui):
+    call, wait, ws, s, base = ui
+    slug = call("POST", "projects", json={"title": "Raw", "language": "en"})["slug"]
+    call("POST", f"projects/{slug}/chapters", json={"number": 1, "kind": "images", "language": "en"})
+    call("POST", f"projects/{slug}/chapters/1/page-image?name=001.png", data=png())
+    wait(call("POST", f"projects/{slug}/chapters/1/run", json={"action": "translate_images", "params": {"to": "id"}})["job"])
+    regions = call("GET", f"projects/{slug}/chapters/1/regions/id")["pages"]
+    assert regions[0]["regions"][0]["translation"].startswith("[ID]")
+    regions[0]["regions"][0]["translation"] = "Diperbaiki"
+    call("PUT", f"projects/{slug}/chapters/1/regions/id", json={"pages": regions})
+    wait(call("POST", f"projects/{slug}/chapters/1/run", json={"action": "translate_images", "params": {"to": "id", "typeset_only": True}})["job"])
+    assert call("GET", f"projects/{slug}/chapters/1")["rendered"]["id"]
+
+
+def test_settings_keep_secrets_private(ui):
+    call, wait, ws, s, base = ui
+    call("PUT", "settings", json={"OPENAI_API_KEY": "sk-test-123", "MANGATERS_URL": "https://x.example", "EVIL": "1"})
+    got = call("GET", "settings")
+    assert got["OPENAI_API_KEY"] == {"set": True} and "sk-test" not in json.dumps(got)
+    assert got["MANGATERS_URL"]["value"] == "https://x.example"
+    assert "EVIL" not in ws.env_file.read_text()
+
+
+def test_guards(ui):
+    call, wait, ws, s, base = ui
+    assert requests.put(base + "settings", json={}).status_code == 403          # no custom header
+    assert s.get(base + "info", headers={"Host": "evil.example"}).status_code == 403
+    slug = call("POST", "projects", json={"title": "T"})["slug"]
+    r = s.get(base + f"projects/{slug}/file", params={"path": "../../etc/passwd"})
+    assert r.status_code == 400

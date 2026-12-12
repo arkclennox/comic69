@@ -32,6 +32,15 @@ or from other sources. It must work with whatever agent or tool the user prefers
 3. **Wrap comic-translate (GUI app).** Excellent pipeline for translating finished pages, but a
    heavy desktop app; we reuse its Apache-2.0 detector model as an optional backend instead.
 
+## Web app
+
+`comic69 ui` serves a plain-JS single page app and a JSON API from the standard library HTTP
+server, calling the same functions as the CLI; long steps (AI images, translation, publishing)
+run as background jobs the page polls. Locally it binds 127.0.0.1, checks the Host header and
+requires a custom header on writes (blocks other sites and DNS rebinding). For a server deployment
+it refuses to bind a public address unless `COMIC69_UI_PASSWORD` is set (HTTP Basic auth), and is
+meant to sit behind an HTTPS reverse proxy. Multi-user accounts are not in scope yet.
+
 ## Image translation pipeline
 
 detect (vision LLM, local RT-DETR detector, or the agent) → translate (LLM or agent) →

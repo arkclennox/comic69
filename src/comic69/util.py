@@ -16,7 +16,7 @@ from PIL import Image
 
 ASSETS = Path(__file__).parent / "assets"
 FONTS = ASSETS / "fonts"
-USER_AGENT = "comic69/0.1 (+https://github.com/arkclennox/comic69)"
+USER_AGENT = "comic69/0.2 (+https://github.com/arkclennox/comic69)"
 
 
 class Comic69Error(Exception):

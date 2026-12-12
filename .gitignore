@@ -20,3 +20,6 @@ build/
 **/comic69-work-*/
 **/translated-*/
 examples/**/panels/
+
+# web UI launcher
+.venv/

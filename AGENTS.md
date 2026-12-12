@@ -19,6 +19,8 @@ Detailed, step-by-step instructions live in [`skills/`](skills/) in the Agent Sk
 
 - Install: `pip install "git+https://github.com/arkclennox/comic69"` (or `pip install -e .` in this repo). Check with `comic69 --version`.
 - Run commands inside the comic folder (the one with `comic.yaml`), or pass `-C <folder>`.
+- People who prefer clicking can use the web app (`comic69 ui`, or the start-* files); it works on
+  the same folders, so you and they can take turns on one comic.
 - `comic69 status` shows where a comic stands. `comic69 providers` lists providers and targets.
 - **Secrets only come from environment variables** (or a git-ignored `.env`). Never write keys
   into `comic.yaml`, scripts, commits or chat. See `.env.example` for every variable.
@@ -38,6 +40,7 @@ Detailed, step-by-step instructions live in [`skills/`](skills/) in the Agent Sk
 src/comic69/        cli.py (all commands) · project.py (folder format) · sources.py (panel art)
                     layout.py (pages) · lettering.py (balloons) · translate.py · script.py
                     providers/ (image + LLM providers) · targets/ (mangaters, folder, cbz)
+src/comic69/web/    web app: server.py (JSON API over the same engine) + static/ (plain JS, no build)
 skills/             agent skills (SKILL.md)
 docs/               script format reference, design notes
 examples/starter/   a small sample comic

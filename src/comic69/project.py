@@ -173,7 +173,7 @@ class Project:
                     "layout": [1, 2],
                     "panels": [
                         {
-                            "description": "Describe what happens in this panel.",
+                            "description": "",
                             "characters": [],
                             "balloons": [{"type": "speech", "speaker": "", "text": ""}],
                         }

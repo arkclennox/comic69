@@ -21,7 +21,24 @@ lettering, terjemahan, sampai chapter terbit.
   [Agent Skills](skills/) (`SKILL.md`) dan [`AGENTS.md`](AGENTS.md). Tanpa kunci API pun bisa:
   agen mengerjakan langkah kreatifnya sendiri lewat file JSON.
 
-## Pasang
+## Cara termudah: aplikasi web (tanpa terminal)
+
+1. Pasang [Python](https://www.python.org/downloads/). Di Windows, centang "Add python.exe to PATH".
+2. Unduh repo ini lewat tombol hijau **Code** → **Download ZIP**, lalu ekstrak.
+3. Klik dua kali **`start-windows.bat`** (Windows) atau **`start-mac.command`** (Mac). Saat pertama
+   kali dijalankan, comic69 akan dipasang dulu, lalu browser terbuka dengan sendirinya.
+
+Di aplikasi web Anda bisa membuat komik dan karakter, menulis naskah lewat formulir (atau
+dibuatkan draf oleh AI), mengunggah gambar sendiri atau membuat panel dengan AI, melihat
+pratinjau, menerjemahkan (naskah maupun halaman yang sudah jadi), dan menerbitkan ke Mangaters.
+Kunci API diisi di menu **Pengaturan** dan disimpan di `~/comic69/.env` di komputer Anda sendiri.
+Komik disimpan di folder `~/comic69/`.
+
+Aplikasi ini hanya bisa dibuka dari komputer Anda sendiri. Untuk memindahkannya ke server nanti:
+isi `COMIC69_UI_PASSWORD`, jalankan `comic69 ui --host 0.0.0.0 --no-browser --dir /data/comics`,
+lalu pasang HTTPS di depannya (misalnya Caddy atau nginx).
+
+## Pasang (lewat terminal)
 
 Python 3.10 atau lebih baru.
 

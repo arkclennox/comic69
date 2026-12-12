@@ -1,0 +1,576 @@
+/* comic69 web UI. Plain JavaScript, no build step. Talks to the local comic69 server. */
+"use strict";
+
+// ---------------- i18n ----------------
+const T = {
+  id: {
+    "nav.comics": "Komik", "nav.settings": "Pengaturan",
+    "home.title": "Komik saya", "home.empty": "Belum ada komik. Buat yang pertama di bawah.",
+    "home.new": "Komik baru", "f.title": "Judul", "f.language": "Bahasa naskah", "f.format": "Format",
+    "f.type": "Jenis", "f.status": "Status", "f.alt": "Judul alternatif", "f.author": "Penulis", "f.artist": "Ilustrator",
+    "f.genres": "Genre (pisahkan dengan koma)", "f.synopsis": "Sinopsis", "f.style": "Gaya gambar (untuk AI)",
+    "f.negative": "Hindari di gambar (untuk AI)", "f.imageProvider": "Sumber gambar AI bawaan", "f.cover": "Sampul",
+    "f.slug": "ID / slug di Mangaters", "f.uppercase": "Teks balon huruf besar semua",
+    "create": "Buat", "save": "Simpan", "saved": "Tersimpan", "delete": "Hapus", "cancel": "Batal", "upload": "Unggah",
+    "chapters": "chapter", "tab.info": "Info", "tab.characters": "Karakter", "tab.chapters": "Chapter",
+    "ch.new": "Chapter baru", "ch.number": "Nomor", "ch.pages": "Jumlah halaman awal", "ch.kind": "Jenis chapter",
+    "ch.kind.script": "Saya buat sendiri (naskah + gambar)", "ch.kind.images": "Halaman komik yang sudah jadi (untuk diterjemahkan/diterbitkan)",
+    "ch.empty": "Belum ada chapter.", "ch.open": "Buka",
+    "char.add": "Tambah karakter", "char.id": "ID (huruf kecil, tanpa spasi)", "char.name": "Nama", "char.desc": "Deskripsi penampilan",
+    "char.ref": "Gambar referensi", "char.gen": "Buat referensi dengan AI", "char.none": "Belum ada karakter. Karakter membantu AI menggambar wajah yang konsisten.",
+    "tab.script": "Naskah", "tab.art": "Gambar", "tab.preview": "Pratinjau", "tab.translate": "Terjemahan", "tab.publish": "Terbit", "tab.pages": "Halaman",
+    "sc.ai": "Buat draf naskah dengan AI", "sc.idea": "Ide cerita chapter ini", "sc.pagesN": "Jumlah halaman", "sc.panels": "Panel per halaman",
+    "sc.write": "Tulis naskah", "sc.overwrite": "Naskah yang ada akan diganti. Lanjutkan?", "sc.chTitle": "Judul chapter",
+    "sc.page": "Halaman", "sc.layout": "Susunan baris (mis. 1,2 = 1 panel lalu 2 panel)", "sc.panel": "Panel",
+    "sc.desc": "Apa yang terlihat di panel", "sc.descPh": "Contoh: Rina berlari di pasar malam yang hujan, lampu neon memantul di genangan air", "sc.shot": "Sudut kamera", "sc.chars": "Karakter di panel",
+    "sc.balloon": "balon", "sc.addBalloon": "+ Balon", "sc.addPanel": "+ Panel", "sc.addPage": "+ Halaman",
+    "sc.text": "Teks", "sc.speaker": "Pembicara", "sc.pos": "Posisi & ekor (opsional, 0-1)", "sc.at": "Pusat balon x,y", "sc.tail": "Ujung ekor x,y",
+    "b.speech": "Bicara", "b.thought": "Pikiran", "b.shout": "Teriak", "b.whisper": "Bisik", "b.caption": "Narasi", "b.sfx": "Efek suara",
+    "art.provider": "Sumber gambar AI", "art.genAll": "Buat semua gambar yang kosong", "art.gen": "Buat dengan AI", "art.regen": "Buat ulang",
+    "art.file": "Gambar sendiri", "art.url": "Dari URL", "art.urlAsk": "Tempel URL gambar:", "art.none": "Belum ada gambar",
+    "art.prompt": "Prompt yang dikirim ke AI", "art.saveFirst": "Simpan naskah dulu sebelum mengisi gambar.",
+    "pv.lang": "Bahasa", "pv.render": "Tampilkan halaman", "pv.none": "Klik \"Tampilkan halaman\" untuk melihat hasilnya.",
+    "tr.to": "Terjemahkan ke", "tr.provider": "Penerjemah (AI)", "tr.auto": "Terjemahkan otomatis", "tr.edit": "Periksa dan perbaiki terjemahan",
+    "tr.src": "Teks asli", "tr.dst": "Terjemahan", "tr.saveRender": "Simpan & tampilkan", "tr.none": "Belum ada terjemahan untuk bahasa ini.",
+    "tr.from": "Bahasa asli", "tr.detector": "Pendeteksi teks", "tr.det.llm": "AI vision (bawaan)", "tr.det.local": "Detektor lokal (perlu comic69[local])",
+    "tr.rtl": "Dibaca kanan ke kiri (manga)", "tr.images": "Terjemahkan halaman", "tr.retypeset": "Simpan & pasang ulang teks",
+    "tr.regions": "Teks yang ditemukan", "tr.result": "Hasil",
+    "pub.target": "Tujuan", "pub.lang": "Bahasa yang diterbitkan", "pub.dry": "Uji coba saja (tidak mengirim apa pun)",
+    "pub.replace": "Ganti chapter jika sudah ada", "pub.draft": "Unggah sebagai draf (belum tampil)", "pub.cover": "Unggah sampul juga",
+    "pub.meta": "Perbarui judul, sinopsis, genre", "pub.go": "Terbitkan", "pub.confirm": "Chapter ini akan tampil untuk pembaca. Lanjutkan?",
+    "pub.hint": "Untuk Mangaters, isi alamat situs dan kunci API di Pengaturan. Terjemahan terbit sebagai komik terpisah, mis. judul-en.",
+    "pg.add": "Tambah halaman (pilih beberapa gambar sekaligus, urut sesuai nama file)", "pg.none": "Belum ada halaman.",
+    "set.title": "Pengaturan", "set.hint": "Kunci API disimpan di file .env di folder komik Anda, hanya di komputer ini. Kosongkan kolom untuk tidak mengubahnya.",
+    "set.defaults": "Pilihan bawaan", "set.image": "Sumber gambar AI", "set.llm": "AI teks (naskah & terjemahan)", "set.saved": "tersimpan",
+    "set.notset": "belum diisi", "set.clear": "Hapus kunci", "set.mangaters": "Mangaters", "set.url": "Alamat situs (mis. https://mangaters.example.com)",
+    "set.advanced": "Lanjutan (model, server lokal, perintah sendiri)", "set.folder": "Folder komik",
+    "job.running": "Sedang berjalan", "job.done": "Selesai", "job.error": "Gagal", "close": "Tutup",
+    "none": "(tidak ada)", "original": "asli",
+    "src.ai": "AI", "src.file": "gambar sendiri", "src.url": "dari URL",
+    "act.generate": "Membuat gambar", "act.script": "Menulis naskah", "act.render": "Menyusun halaman", "act.translate_script": "Menerjemahkan",
+    "act.translate_images": "Menerjemahkan halaman", "act.publish": "Menerbitkan",
+  },
+  en: {
+    "nav.comics": "Comics", "nav.settings": "Settings",
+    "home.title": "My comics", "home.empty": "No comics yet. Create the first one below.",
+    "home.new": "New comic", "f.title": "Title", "f.language": "Script language", "f.format": "Format",
+    "f.type": "Type", "f.status": "Status", "f.alt": "Alternative title", "f.author": "Writer", "f.artist": "Artist",
+    "f.genres": "Genres (comma separated)", "f.synopsis": "Synopsis", "f.style": "Art style (for AI)",
+    "f.negative": "Avoid in images (for AI)", "f.imageProvider": "Default AI image source", "f.cover": "Cover",
+    "f.slug": "ID / slug on Mangaters", "f.uppercase": "All-caps balloon text",
+    "create": "Create", "save": "Save", "saved": "Saved", "delete": "Delete", "cancel": "Cancel", "upload": "Upload",
+    "chapters": "chapters", "tab.info": "Info", "tab.characters": "Characters", "tab.chapters": "Chapters",
+    "ch.new": "New chapter", "ch.number": "Number", "ch.pages": "Starting pages", "ch.kind": "Chapter kind",
+    "ch.kind.script": "I make it here (script + art)", "ch.kind.images": "Finished comic pages (to translate/publish)",
+    "ch.empty": "No chapters yet.", "ch.open": "Open",
+    "char.add": "Add character", "char.id": "ID (lowercase, no spaces)", "char.name": "Name", "char.desc": "Appearance",
+    "char.ref": "Reference image", "char.gen": "Make reference with AI", "char.none": "No characters yet. Characters help AI draw consistent faces.",
+    "tab.script": "Script", "tab.art": "Art", "tab.preview": "Preview", "tab.translate": "Translate", "tab.publish": "Publish", "tab.pages": "Pages",
+    "sc.ai": "Draft the script with AI", "sc.idea": "Idea for this chapter", "sc.pagesN": "Pages", "sc.panels": "Panels per page",
+    "sc.write": "Write script", "sc.overwrite": "This replaces the current script. Continue?", "sc.chTitle": "Chapter title",
+    "sc.page": "Page", "sc.layout": "Rows (e.g. 1,2 = 1 panel then 2)", "sc.panel": "Panel",
+    "sc.desc": "What is visible in the panel", "sc.descPh": "e.g. Rina runs through a rainy night market, neon lights reflecting in puddles", "sc.shot": "Camera shot", "sc.chars": "Characters in panel",
+    "sc.balloon": "balloon", "sc.addBalloon": "+ Balloon", "sc.addPanel": "+ Panel", "sc.addPage": "+ Page",
+    "sc.text": "Text", "sc.speaker": "Speaker", "sc.pos": "Position & tail (optional, 0-1)", "sc.at": "Balloon centre x,y", "sc.tail": "Tail tip x,y",
+    "b.speech": "Speech", "b.thought": "Thought", "b.shout": "Shout", "b.whisper": "Whisper", "b.caption": "Caption", "b.sfx": "Sound effect",
+    "art.provider": "AI image source", "art.genAll": "Generate all missing images", "art.gen": "Generate with AI", "art.regen": "Regenerate",
+    "art.file": "My own image", "art.url": "From URL", "art.urlAsk": "Paste the image URL:", "art.none": "No image yet",
+    "art.prompt": "Prompt sent to the AI", "art.saveFirst": "Save the script before adding images.",
+    "pv.lang": "Language", "pv.render": "Render pages", "pv.none": "Click \"Render pages\" to see the result.",
+    "tr.to": "Translate to", "tr.provider": "Translator (AI)", "tr.auto": "Translate automatically", "tr.edit": "Review and fix the translation",
+    "tr.src": "Original", "tr.dst": "Translation", "tr.saveRender": "Save & render", "tr.none": "No translation for this language yet.",
+    "tr.from": "Source language", "tr.detector": "Text detector", "tr.det.llm": "AI vision (default)", "tr.det.local": "Local detector (needs comic69[local])",
+    "tr.rtl": "Right-to-left (manga)", "tr.images": "Translate pages", "tr.retypeset": "Save & re-letter",
+    "tr.regions": "Text found", "tr.result": "Result",
+    "pub.target": "Target", "pub.lang": "Language to publish", "pub.dry": "Dry run (send nothing)",
+    "pub.replace": "Replace the chapter if it exists", "pub.draft": "Upload as draft (hidden)", "pub.cover": "Upload the cover too",
+    "pub.meta": "Update title, synopsis, genres", "pub.go": "Publish", "pub.confirm": "This chapter will be visible to readers. Continue?",
+    "pub.hint": "For Mangaters, set the site address and API key in Settings. Translations publish as separate comics, e.g. title-en.",
+    "pg.add": "Add pages (select several images at once, ordered by file name)", "pg.none": "No pages yet.",
+    "set.title": "Settings", "set.hint": "API keys are stored in a .env file in your comics folder, on this computer only. Leave a field empty to keep it unchanged.",
+    "set.defaults": "Defaults", "set.image": "AI image source", "set.llm": "AI for text (script & translation)", "set.saved": "saved",
+    "set.notset": "not set", "set.clear": "Remove key", "set.mangaters": "Mangaters", "set.url": "Site address (e.g. https://mangaters.example.com)",
+    "set.advanced": "Advanced (models, local servers, your own commands)", "set.folder": "Comics folder",
+    "job.running": "Running", "job.done": "Done", "job.error": "Failed", "close": "Close",
+    "none": "(none)", "original": "original",
+    "src.ai": "AI", "src.file": "own image", "src.url": "from URL",
+    "act.generate": "Generating images", "act.script": "Writing script", "act.render": "Rendering pages", "act.translate_script": "Translating",
+    "act.translate_images": "Translating pages", "act.publish": "Publishing",
+  },
+};
+let LANG = localStorage.getItem("c69lang") || ((navigator.language || "").toLowerCase().startsWith("id") ? "id" : "en");
+const t = (k) => (T[LANG] && T[LANG][k]) || T.en[k] || k;
+
+const LANGS = { id: "Indonesia", en: "English", ja: "日本語", ko: "한국어", zh: "中文", ms: "Melayu", th: "ไทย", vi: "Tiếng Việt", es: "Español", pt: "Português", fr: "Français", de: "Deutsch", tl: "Filipino" };
+const TYPES = ["Manhwa", "Manga", "Manhua"];
+const STATUSES = ["Ongoing", "Completed"];
+const SHOTS = ["", "wide", "medium", "close-up", "extreme close-up", "over-the-shoulder", "bird's-eye", "low angle"];
+const BTYPES = ["speech", "thought", "shout", "whisper", "caption", "sfx"];
+let INFO = { image: [], llm: [], targets: [] };
+
+// ---------------- helpers ----------------
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "value") e.value = v;
+    else if (k === "checked") e.checked = !!v;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) e.append(c.nodeType ? c : String(c));
+  return e;
+}
+const $app = () => document.getElementById("app");
+function toast(msg, err) {
+  const n = el("div", { class: "toast" + (err ? " err" : "") }, msg);
+  document.getElementById("toasts").append(n);
+  setTimeout(() => n.remove(), err ? 7000 : 2600);
+}
+async function api(method, path, body) {
+  const opt = { method, headers: { "X-Comic69": "1" } };
+  if (body !== undefined) { opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+  const r = await fetch("/api/" + path, opt);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || r.statusText);
+  return d;
+}
+async function upload(path, file) {
+  const r = await fetch("/api/" + path + (path.includes("?") ? "&" : "?") + "name=" + encodeURIComponent(file.name),
+    { method: "POST", headers: { "X-Comic69": "1", "Content-Type": file.type || "application/octet-stream" }, body: file });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || r.statusText);
+  return d;
+}
+const fileUrl = (slug, rel, v) => `/api/projects/${encodeURIComponent(slug)}/file?path=${encodeURIComponent(rel)}&v=${v || Date.now()}`;
+const safe = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message, true); } };
+function field(label, input) { return el("div", {}, el("label", {}, label), input); }
+function select(options, value, attrs) {
+  return el("select", attrs || {}, options.map((o) => {
+    const [v, l] = Array.isArray(o) ? o : [o, o];
+    return el("option", { value: v, selected: String(v) === String(value ?? "") }, l);
+  }));
+}
+function filePicker(accept, multiple, onPick, label) {
+  const inp = el("input", { type: "file", accept, multiple, style: "display:none", onchange: () => { onPick([...inp.files]); inp.value = ""; } });
+  return el("span", {}, inp, el("button", { class: "ghost small", onclick: () => inp.click() }, label || t("upload")));
+}
+const langOptions = (extra) => [...(extra || []), ...Object.entries(LANGS)];
+const parsePair = (s) => { const p = String(s || "").split(",").map((x) => parseFloat(x)); return p.length === 2 && p.every((x) => !isNaN(x)) ? p : undefined; };
+
+// ---------------- jobs ----------------
+function runJob(slug, num, action, params, onDone) {
+  return api("POST", `projects/${slug}/chapters/${num}/run`, { action, params }).then(({ job }) => watchJob(job, onDone, `${t("act." + action)} · Ch ${num}`));
+}
+function watchJob(id, onDone, label) {
+  const box = el("div", { class: "job" });
+  document.getElementById("jobs").append(box);
+  const tick = async () => {
+    let j;
+    try { j = await api("GET", "jobs/" + id); } catch (e) { j = { status: "error", error: e.message, log: [] }; }
+    box.className = "job " + j.status;
+    box.replaceChildren(...[
+      el("div", { class: "row" },
+        j.status === "running" ? el("span", { class: "spin" }) : null,
+        el("b", { class: "grow" }, label || j.title || ""),
+        el("span", { class: j.status === "error" ? "bad" : j.status === "done" ? "ok" : "muted" }, t("job." + j.status) || j.status),
+        j.status !== "running" ? el("button", { class: "ghost small", onclick: () => box.remove() }, t("close")) : null),
+      j.error ? el("div", { class: "bad small" }, j.error) : null,
+      (j.log || []).length && j.status !== "done" ? el("pre", {}, j.log.join("\n")) : null].filter(Boolean));
+    if (j.status === "running") return setTimeout(tick, 1000);
+    if (j.status === "done") { setTimeout(() => box.remove(), 4000); onDone && onDone(j.result); }
+  };
+  tick();
+}
+
+// ---------------- router ----------------
+async function route() {
+  const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
+  document.querySelectorAll("[data-t]").forEach((n) => (n.textContent = t(n.dataset.t)));
+  document.getElementById("langToggle").textContent = LANG === "id" ? "EN" : "ID";
+  try {
+    if (parts[0] === "settings") return await viewSettings();
+    if (parts[0] === "p" && parts[2] === "c") return await viewChapter(parts[1], parts[3], parts[4] || "");
+    if (parts[0] === "p") return await viewProject(parts[1], parts[2] || "info");
+    return await viewHome();
+  } catch (e) {
+    $app().replaceChildren(el("div", { class: "card bad" }, e.message));
+  }
+}
+window.addEventListener("hashchange", route);
+document.getElementById("langToggle").onclick = () => { LANG = LANG === "id" ? "en" : "id"; localStorage.setItem("c69lang", LANG); route(); };
+
+// ---------------- home ----------------
+async function viewHome() {
+  const { projects } = await api("GET", "projects");
+  const form = { title: el("input", { placeholder: "Pedang Bulan Merah" }), language: select(langOptions(), "id"),
+    format: select([["webtoon", "Webtoon"], ["page", "Manga / komik halaman"]], "webtoon"), type: select(TYPES, "Manhwa") };
+  $app().replaceChildren(
+    el("h1", {}, t("home.title")),
+    projects.length ? el("div", { class: "grid" }, projects.map((p) =>
+      el("a", { class: "comic-card", href: `#/p/${encodeURIComponent(p.slug)}` },
+        el("div", { class: "cover", style: p.cover ? `background-image:url('${fileUrl(p.slug, p.cover, 1)}')` : "" }, p.cover ? "" : "💬"),
+        el("div", { class: "meta" }, el("b", {}, p.title), el("div", { class: "small muted" },
+          el("span", { class: "tag " + p.type }, p.type), `${p.chapters} ${t("chapters")} · ${p.language}`))))) : el("p", { class: "muted" }, t("home.empty")),
+    el("div", { class: "spacer" }),
+    el("div", { class: "card" }, el("h2", {}, t("home.new")),
+      el("div", { class: "fields" }, field(t("f.title"), form.title), field(t("f.language"), form.language), field(t("f.format"), form.format), field(t("f.type"), form.type)),
+      el("div", { class: "spacer" }),
+      el("button", { onclick: safe(async () => {
+        const r = await api("POST", "projects", { title: form.title.value, language: form.language.value, format: form.format.value, type: form.type.value });
+        location.hash = `#/p/${encodeURIComponent(r.slug)}`;
+      }) }, t("create"))));
+}
+
+// ---------------- project ----------------
+function tabs(base, items, cur) {
+  return el("div", { class: "tabs" }, items.map(([k, label]) => el("a", { href: `${base}/${k}`, class: k === cur ? "on" : "" }, label)));
+}
+async function viewProject(slug, tab) {
+  const P = await api("GET", "projects/" + encodeURIComponent(slug));
+  const d = P.data;
+  const base = `#/p/${encodeURIComponent(slug)}`;
+  const body = el("div");
+  $app().replaceChildren(el("div", { class: "crumbs" }, el("a", { href: "#/" }, t("nav.comics"))), el("h1", {}, d.title),
+    tabs(base, [["info", t("tab.info")], ["characters", t("tab.characters")], ["chapters", t("tab.chapters")]], tab), body);
+
+  if (tab === "info") {
+    const f = {};
+    const inp = (k, ph) => (f[k] = el("input", { value: d[k] ?? "", placeholder: ph || "" }));
+    const area = (k) => (f[k] = el("textarea", { value: d[k] ?? "" }));
+    const cover = el("img", { class: "ref", style: "width:150px;height:200px", src: d.cover ? fileUrl(slug, d.cover) : "", alt: "" });
+    body.append(el("div", { class: "card" },
+      el("div", { class: "row", style: "align-items:flex-start" },
+        el("div", {}, el("label", {}, t("f.cover")), cover, el("div", { class: "spacer" }),
+          filePicker("image/*", false, safe(async ([file]) => { const r = await upload(`projects/${slug}/cover`, file); cover.src = fileUrl(slug, r.cover); toast(t("saved")); }))),
+        el("div", { class: "grow" }, el("div", { class: "fields" },
+          field(t("f.title"), inp("title")), field(t("f.alt"), inp("alt")), field(t("f.slug"), inp("id")),
+          field(t("f.type"), (f.type = select(TYPES, d.type))), field(t("f.status"), (f.status = select(STATUSES, d.status))),
+          field(t("f.author"), inp("author")), field(t("f.artist"), inp("artist")),
+          field(t("f.language"), (f.language = select(langOptions(), d.language))),
+          field(t("f.format"), (f.format = select([["webtoon", "Webtoon"], ["page", "Manga / page"]], d.format))),
+          field(t("f.imageProvider"), (f.image_provider = select(INFO.image, d.image_provider)))),
+          field(t("f.genres"), (f.genres = el("input", { value: (d.genres || []).join(", "), placeholder: "Action, Fantasy, Romance" }))),
+          field(t("f.synopsis"), area("synopsis")), field(t("f.style"), area("style")), field(t("f.negative"), inp("negative")),
+          el("label", { class: "check" }, (f.uppercase = el("input", { type: "checkbox", checked: d.uppercase })), t("f.uppercase")))),
+      el("div", { class: "sticky-save" }, el("button", { onclick: safe(async () => {
+        const out = {};
+        for (const [k, n] of Object.entries(f)) out[k] = n.type === "checkbox" ? n.checked : n.value;
+        out.genres = out.genres.split(",").map((s) => s.trim()).filter(Boolean);
+        await api("PUT", "projects/" + slug, out); toast(t("saved"));
+      }) }, t("save")))));
+  }
+
+  if (tab === "characters") {
+    const chars = d.characters || {};
+    const list = el("div", { class: "grid wide" });
+    for (const [cid, c] of Object.entries(chars)) {
+      const name = el("input", { value: c.name || "" }), desc = el("textarea", { value: c.description || "" });
+      const img = el("img", { class: "ref", src: (c.refs || [])[0] ? fileUrl(slug, c.refs[0]) : "", alt: "" });
+      list.append(el("div", { class: "card sub" },
+        el("div", { class: "row", style: "align-items:flex-start" }, img,
+          el("div", { class: "grow" }, el("b", {}, cid), field(t("char.name"), name), field(t("char.desc"), desc))),
+        el("div", { class: "row", style: "margin-top:10px" },
+          el("button", { class: "small", onclick: safe(async () => { await api("POST", `projects/${slug}/characters/${cid}`, { name: name.value, description: desc.value }); toast(t("saved")); }) }, t("save")),
+          filePicker("image/*", false, safe(async ([file]) => { const r = await upload(`projects/${slug}/characters/${cid}/ref`, file); img.src = fileUrl(slug, r.ref); }), t("char.ref")),
+          el("button", { class: "ghost small", onclick: safe(async () => {
+            await api("POST", `projects/${slug}/characters/${cid}`, { name: name.value, description: desc.value });
+            const { job } = await api("POST", `projects/${slug}/characters/${cid}/generate`, {});
+            watchJob(job, (ref) => (img.src = fileUrl(slug, ref)), t("char.gen"));
+          }) }, t("char.gen")),
+          el("button", { class: "danger small", onclick: safe(async () => { if (confirm(t("delete") + " " + cid + "?")) { await api("DELETE", `projects/${slug}/characters/${cid}`); route(); } }) }, t("delete")))));
+    }
+    const nid = el("input", { placeholder: "rina" }), nname = el("input", { placeholder: "Rina" }), ndesc = el("textarea", { placeholder: "17 tahun, rambut hitam pendek, syal merah" });
+    body.append(Object.keys(chars).length ? list : el("p", { class: "muted" }, t("char.none")),
+      el("div", { class: "card" }, el("h2", {}, t("char.add")),
+        el("div", { class: "fields" }, field(t("char.id"), nid), field(t("char.name"), nname)), field(t("char.desc"), ndesc), el("div", { class: "spacer" }),
+        el("button", { onclick: safe(async () => {
+          const id = nid.value.trim().toLowerCase().replace(/\s+/g, "-");
+          await api("POST", `projects/${slug}/characters/${encodeURIComponent(id)}`, { name: nname.value || id, description: ndesc.value }); route();
+        }) }, t("create"))));
+  }
+
+  if (tab === "chapters") {
+    const next = Math.floor(Math.max(0, ...P.chapters.map((c) => Number(c.number)))) + 1;
+    const num = el("input", { type: "number", step: "0.1", value: next }), title = el("input"), pages = el("input", { type: "number", value: 3, min: 1 });
+    const kind = select([["script", t("ch.kind.script")], ["images", t("ch.kind.images")]], "script");
+    body.append(
+      el("div", { class: "card", style: "padding:0" }, P.chapters.length ? P.chapters.map((c) =>
+        el("a", { class: "list-item", href: `${base}/c/${c.number}` }, el("b", {}, "Ch " + c.number), el("span", { class: "grow" }, c.title || ""),
+          el("span", { class: "small muted" }, `${c.pages} ${t("sc.page").toLowerCase()}${c.kind === "images" ? " · 🖼" : ""}`))) : el("p", { class: "muted", style: "padding:14px" }, t("ch.empty"))),
+      el("div", { class: "card" }, el("h2", {}, t("ch.new")),
+        el("div", { class: "fields" }, field(t("ch.number"), num), field(t("sc.chTitle"), title), field(t("ch.pages"), pages)),
+        field(t("ch.kind"), kind), el("div", { class: "spacer" }),
+        el("button", { onclick: safe(async () => {
+          const r = await api("POST", `projects/${slug}/chapters`, { number: num.value, title: title.value, pages: kind.value === "images" ? 0 : pages.value, kind: kind.value });
+          location.hash = `${base}/c/${r.number}`;
+        }) }, t("create"))));
+  }
+}
+
+// ---------------- chapter ----------------
+async function viewChapter(slug, num, tab) {
+  const [P, C] = await Promise.all([api("GET", "projects/" + slug), api("GET", `projects/${slug}/chapters/${num}`)]);
+  const isImages = C.data.kind === "images";
+  tab = tab || (isImages ? "pages" : "script");
+  const base = `#/p/${encodeURIComponent(slug)}/c/${num}`;
+  const body = el("div");
+  const tabList = isImages
+    ? [["pages", t("tab.pages")], ["translate", t("tab.translate")], ["publish", t("tab.publish")]]
+    : [["script", t("tab.script")], ["art", t("tab.art")], ["preview", t("tab.preview")], ["translate", t("tab.translate")], ["publish", t("tab.publish")]];
+  $app().replaceChildren(
+    el("div", { class: "crumbs" }, el("a", { href: "#/" }, t("nav.comics")), " / ", el("a", { href: `#/p/${encodeURIComponent(slug)}/chapters` }, P.data.title)),
+    el("h1", {}, `Ch ${C.data.number}${C.data.title ? " · " + C.data.title : ""}`),
+    tabs(base, tabList, tab), body);
+  const ctx = { slug, num, P, C, body, base };
+  ({ script: tabScript, art: tabArt, preview: tabPreview, translate: isImages ? tabTranslateImages : tabTranslate, publish: tabPublish, pages: tabPages }[tab] || tabScript)(ctx);
+}
+
+function tabScript({ slug, num, P, C, body }) {
+  const data = JSON.parse(JSON.stringify(C.data));
+  data.pages = data.pages || [];
+  const chars = P.data.characters || {};
+  const isPage = C.format === "page";
+  const editor = el("div");
+
+  const idea = el("textarea", { placeholder: "Rina menemukan pedang yang bisa bicara di pasar malam..." });
+  const nPages = el("input", { type: "number", value: 3, min: 1 }), nPanels = el("input", { value: "3-5" });
+  const prov = select([["", "(" + t("set.defaults").toLowerCase() + ")"], ...INFO.llm], "");
+  body.append(el("details", { class: "card", open: data.pages.length === 0 || undefined },
+    el("summary", {}, el("b", {}, "✨ " + t("sc.ai"))),
+    field(t("sc.idea"), idea), el("div", { class: "fields" }, field(t("sc.pagesN"), nPages), field(t("sc.panels"), nPanels), field(t("tr.provider"), prov)),
+    el("div", { class: "spacer" }),
+    el("button", { onclick: safe(async () => {
+      if (data.pages.some((p) => (p.panels || []).some((x) => x.description && !x.description.startsWith("Describe"))) && !confirm(t("sc.overwrite"))) return;
+      await runJob(slug, num, "script", { idea: idea.value, pages: nPages.value, panels: nPanels.value, provider: prov.value }, () => route());
+    }) }, t("sc.write"))));
+
+  const chTitle = el("input", { value: data.title || "", oninput: (e) => (data.title = e.target.value) });
+  body.append(el("div", { class: "card" }, field(t("sc.chTitle"), chTitle)), editor);
+
+  const move = (arr, i, d) => { const j = i + d; if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; draw(); };
+  function draw() {
+    editor.replaceChildren(...data.pages.map((page, pi) => {
+      page.panels = page.panels || [];
+      return el("div", { class: "card page-card" },
+        el("div", { class: "row" }, el("h2", { class: "grow", style: "margin:0" }, `${t("sc.page")} ${pi + 1}`),
+          el("button", { class: "ghost small", onclick: () => move(data.pages, pi, -1) }, "↑"), el("button", { class: "ghost small", onclick: () => move(data.pages, pi, 1) }, "↓"),
+          el("button", { class: "danger small", onclick: () => { if (confirm(t("delete") + "?")) { data.pages.splice(pi, 1); draw(); } } }, t("delete"))),
+        isPage ? field(t("sc.layout"), el("input", { value: (page.layout || []).join(","), placeholder: "1,2", oninput: (e) => (page.layout = e.target.value.split(",").map((x) => parseInt(x)).filter((x) => x > 0)) })) : null,
+        ...page.panels.map((pn, ki) => {
+          pn.balloons = pn.balloons || [];
+          const thumb = pn.id && C.panels[pn.id] && C.panels[pn.id].has_image ? el("img", { class: "ref", style: "width:72px;height:90px", src: fileUrl(slug, `chapters/${C.dir}/${pn.image}`, C.panels[pn.id].mtime) }) : null;
+          return el("div", { class: "card sub panel-card", style: "margin-top:12px" },
+            el("div", { class: "row" }, thumb, el("b", { class: "grow" }, `${t("sc.panel")} ${ki + 1}`, el("span", { class: "muted small" }, pn.id ? "  " + pn.id : "")),
+              el("button", { class: "ghost small", onclick: () => move(page.panels, ki, -1) }, "↑"), el("button", { class: "ghost small", onclick: () => move(page.panels, ki, 1) }, "↓"),
+              el("button", { class: "danger small", onclick: () => { page.panels.splice(ki, 1); draw(); } }, "✕")),
+            field(t("sc.desc"), el("textarea", { value: pn.description || "", placeholder: t("sc.descPh"), oninput: (e) => (pn.description = e.target.value) })),
+            el("div", { class: "fields" },
+              field(t("sc.shot"), select(SHOTS.map((s) => [s, s || "-"]), pn.shot, { onchange: (e) => (pn.shot = e.target.value || undefined) })),
+              Object.keys(chars).length ? field(t("sc.chars"), el("div", {}, Object.entries(chars).map(([cid, c]) =>
+                el("label", { class: "check" }, el("input", { type: "checkbox", checked: (pn.characters || []).includes(cid), onchange: (e) => {
+                  pn.characters = (pn.characters || []).filter((x) => x !== cid); if (e.target.checked) pn.characters.push(cid);
+                } }), c.name || cid)))) : null),
+            ...pn.balloons.map((b, bi) => {
+              const pos = el("details", {}, el("summary", {}, t("sc.pos")), el("div", { class: "fields" },
+                field(t("sc.at"), el("input", { value: (b.at || []).join(","), placeholder: "0.3,0.2", oninput: (e) => (b.at = parsePair(e.target.value)) })),
+                field(t("sc.tail"), el("input", { value: Array.isArray(b.tail) ? b.tail.join(",") : (b.tail || ""), placeholder: "0.4,0.7 / none", oninput: (e) => (b.tail = e.target.value.trim() === "none" ? "none" : parsePair(e.target.value)) }))));
+              return el("div", {},
+                el("div", { class: "balloon" },
+                  select(BTYPES.map((x) => [x, t("b." + x)]), b.type || "speech", { onchange: (e) => (b.type = e.target.value) }),
+                  select([["", "-"], ...Object.entries(chars).map(([cid, c]) => [cid, c.name || cid])], b.speaker, { onchange: (e) => (b.speaker = e.target.value || undefined) }),
+                  el("textarea", { value: b.text || "", placeholder: t("sc.text"), style: "min-height:42px", oninput: (e) => (b.text = e.target.value) }),
+                  el("button", { class: "danger small", onclick: () => { pn.balloons.splice(bi, 1); draw(); } }, "✕")), pos);
+            }),
+            el("div", { class: "spacer" }),
+            el("button", { class: "ghost small", onclick: () => { pn.balloons.push({ type: "speech", text: "" }); draw(); } }, t("sc.addBalloon")));
+        }),
+        el("div", { class: "spacer" }),
+        el("button", { class: "ghost small", onclick: () => { page.panels.push({ description: "", characters: [], balloons: [] }); draw(); } }, t("sc.addPanel")));
+    }), el("button", { class: "ghost", onclick: () => { data.pages.push({ layout: isPage ? [1, 2] : undefined, panels: [{ description: "", balloons: [] }] }); draw(); } }, t("sc.addPage")));
+  }
+  draw();
+  body.append(el("div", { class: "sticky-save" }, el("button", { onclick: safe(async () => {
+    const r = await api("PUT", `projects/${slug}/chapters/${num}`, data);
+    Object.assign(C, r); Object.assign(data, JSON.parse(JSON.stringify(r.data))); draw(); toast(t("saved"));
+  }) }, t("save"))));
+}
+
+async function tabArt({ slug, num, P, C, body }) {
+  const prompts = await api("GET", `projects/${slug}/chapters/${num}/prompts`).catch(() => ({}));
+  const prov = select(INFO.image, P.data.image_provider || "placeholder");
+  const grid = el("div", { class: "grid" });
+  const panels = [];
+  (C.data.pages || []).forEach((pg, pi) => (pg.panels || []).forEach((pn, ki) => panels.push({ pn, label: `${pi + 1}.${ki + 1}` })));
+  const refresh = async () => { Object.assign(C, await api("GET", `projects/${slug}/chapters/${num}`)); draw(); };
+  function draw() {
+    grid.replaceChildren(...panels.map(({ pn, label }) => {
+      const info = C.panels[pn.id] || {};
+      const cur = (C.data.pages || []).flatMap((p) => p.panels || []).find((x) => x.id === pn.id) || pn;
+      return el("div", { class: "card sub" },
+        info.has_image ? el("img", { class: "thumb", src: fileUrl(slug, `chapters/${C.dir}/${cur.image}`, info.mtime) }) : el("div", { class: "thumb empty" }, t("art.none")),
+        el("div", { class: "row", style: "margin:8px 0" }, el("b", {}, label), el("span", { class: "small muted grow" }, cur.source ? t("src." + cur.source) : "")),
+        el("div", { class: "small muted", style: "max-height:4.5em;overflow:hidden" }, pn.description || ""),
+        el("div", { class: "row", style: "margin-top:8px" },
+          el("button", { class: "small", onclick: safe(() => runJob(slug, num, "generate", { provider: prov.value, ids: [pn.id], force: true }, refresh)) }, info.has_image ? t("art.regen") : t("art.gen")),
+          filePicker("image/*", false, safe(async ([file]) => { Object.assign(C, await upload(`projects/${slug}/chapters/${num}/panels/${pn.id}/image`, file)); draw(); }), t("art.file")),
+          el("button", { class: "ghost small", onclick: safe(async () => {
+            const url = prompt(t("art.urlAsk")); if (!url) return;
+            Object.assign(C, await api("POST", `projects/${slug}/chapters/${num}/panels/${pn.id}/image`, { url })); draw();
+          }) }, t("art.url"))),
+        prompts[pn.id] ? el("details", {}, el("summary", {}, t("art.prompt")), el("div", { class: "small muted" }, prompts[pn.id])) : null);
+    }));
+  }
+  if (!panels.length || panels.some(({ pn }) => !pn.id)) body.append(el("div", { class: "hint" }, t("art.saveFirst")));
+  draw();
+  body.append(el("div", { class: "card row" }, field(t("art.provider"), prov),
+    el("div", { style: "align-self:flex-end" }, el("button", { onclick: safe(() => runJob(slug, num, "generate", { provider: prov.value }, refresh)) }, t("art.genAll")))), grid);
+}
+
+function langSelect(C, includeOriginal) {
+  const opts = [];
+  if (includeOriginal) opts.push([C.language, `${LANGS[C.language] || C.language} (${t("original")})`]);
+  for (const l of new Set([...C.translations, ...Object.keys(C.rendered)])) if (l !== C.language) opts.push([l, LANGS[l] || l]);
+  return select(opts, C.language);
+}
+
+function tabPreview({ slug, num, C, body }) {
+  const lang = langSelect(C, true);
+  const out = el("div", { class: "preview" });
+  const show = (paths) => out.replaceChildren(...(paths || []).map((p) => el("img", { src: fileUrl(slug, p) })));
+  lang.onchange = () => (C.rendered[lang.value] ? show(C.rendered[lang.value]) : out.replaceChildren(el("p", { class: "muted" }, t("pv.none"))));
+  body.append(el("div", { class: "card row" }, field(t("pv.lang"), lang),
+    el("div", { style: "align-self:flex-end" }, el("button", { onclick: safe(() => runJob(slug, num, "render", { lang: lang.value }, show)) }, t("pv.render")))), out);
+  lang.onchange();
+}
+
+function tabTranslate({ slug, num, C, body }) {
+  const to = select(langOptions().filter(([v]) => v !== C.language), C.translations[0] || (C.language === "en" ? "id" : "en"));
+  const prov = select([["", "(" + t("set.defaults").toLowerCase() + ")"], ...INFO.llm], "");
+  const table = el("div");
+  const balloons = (C.data.pages || []).flatMap((p) => (p.panels || []).flatMap((pn) => pn.balloons || [])).filter((b) => String(b.text || "").trim());
+  async function load() {
+    const { items } = await api("GET", `projects/${slug}/chapters/${num}/i18n/${to.value}`);
+    const inputs = {};
+    const rows = [["_title", C.data.title || ""], ...balloons.map((b) => [b.id, b.text])].filter(([, s]) => s);
+    table.replaceChildren(el("div", { class: "card" }, el("h2", {}, t("tr.edit")),
+      Object.keys(items).length ? null : el("p", { class: "muted" }, t("tr.none")),
+      el("table", {}, el("tr", {}, el("th", {}, t("tr.src")), el("th", {}, t("tr.dst"))),
+        rows.map(([id, src]) => el("tr", {}, el("td", { style: "width:45%" }, src), el("td", {}, (inputs[id] = el("textarea", { value: items[id] || "", style: "min-height:42px" })))))),
+      el("div", { class: "sticky-save" }, el("button", { onclick: safe(async () => {
+        const out = {}; for (const [k, n] of Object.entries(inputs)) out[k] = n.value;
+        await api("PUT", `projects/${slug}/chapters/${num}/i18n/${to.value}`, out);
+        await runJob(slug, num, "render", { lang: to.value }, () => toast(t("saved")));
+      }) }, t("tr.saveRender")))));
+  }
+  to.onchange = safe(load);
+  body.append(el("div", { class: "card row" }, field(t("tr.to"), to), field(t("tr.provider"), prov),
+    el("div", { style: "align-self:flex-end" }, el("button", { onclick: safe(() => runJob(slug, num, "translate_script", { to: to.value, provider: prov.value }, load)) }, t("tr.auto")))), table);
+  load().catch((e) => toast(e.message, true));
+}
+
+function tabTranslateImages({ slug, num, C, body }) {
+  const to = select(langOptions().filter(([v]) => v !== C.language), C.translations[0] || Object.keys(C.rendered).find((l) => l !== C.language) || "id");
+  const from = select(langOptions(), C.language);
+  const prov = select([["", "(" + t("set.defaults").toLowerCase() + ")"], ...INFO.llm], "");
+  const det = select([["llm", t("tr.det.llm")], ["local", t("tr.det.local")]], "llm");
+  const rtl = el("input", { type: "checkbox" });
+  const area = el("div");
+  async function load() {
+    const { pages } = await api("GET", `projects/${slug}/chapters/${num}/regions/${to.value}`);
+    const fresh = await api("GET", `projects/${slug}/chapters/${num}`);
+    const outs = fresh.rendered[to.value] || [];
+    if (!pages.length) return area.replaceChildren();
+    area.replaceChildren(el("div", { class: "card" }, el("h2", {}, t("tr.regions")),
+      ...pages.map((pg) => el("div", { class: "card sub" }, el("b", {}, pg.image),
+        el("table", {}, pg.regions.map((r) => el("tr", {}, el("td", { style: "width:45%" }, r.text),
+          el("td", {}, el("textarea", { value: r.translation || "", style: "min-height:42px", oninput: (e) => (r.translation = e.target.value) }))))))),
+      el("div", { class: "sticky-save" }, el("button", { onclick: safe(async () => {
+        await api("PUT", `projects/${slug}/chapters/${num}/regions/${to.value}`, { pages });
+        await runJob(slug, num, "translate_images", { to: to.value, typeset_only: true }, load);
+      }) }, t("tr.retypeset")))),
+      el("h2", {}, t("tr.result")), el("div", { class: "preview" }, outs.map((p) => el("img", { src: fileUrl(slug, p) }))));
+  }
+  to.onchange = safe(load);
+  body.append(el("div", { class: "card" }, el("div", { class: "fields" }, field(t("tr.from"), from), field(t("tr.to"), to), field(t("tr.provider"), prov), field(t("tr.detector"), det)),
+    el("label", { class: "check" }, rtl, t("tr.rtl")), el("div", { class: "spacer" }),
+    el("button", { onclick: safe(() => runJob(slug, num, "translate_images", { to: to.value, from: from.value, provider: prov.value, detector: det.value, rtl: rtl.checked }, load)) }, t("tr.images"))), area);
+  load().catch((e) => toast(e.message, true));
+}
+
+function tabPages({ slug, num, C, body }) {
+  const grid = el("div", { class: "grid" });
+  function draw() {
+    const pages = C.data.pages || [];
+    grid.replaceChildren(...pages.map((pg, i) => {
+      const pn = (pg.panels || [])[0] || {};
+      return el("div", { class: "card sub" }, pn.image ? el("img", { class: "thumb", src: fileUrl(slug, `chapters/${C.dir}/${pn.image}`, (C.panels[pn.id] || {}).mtime) }) : el("div", { class: "thumb empty" }, "?"),
+        el("div", { class: "row", style: "margin-top:8px" }, el("b", { class: "grow" }, `${t("sc.page")} ${i + 1}`),
+          el("button", { class: "danger small", onclick: safe(async () => {
+            if (!confirm(t("delete") + "?")) return;
+            const data = JSON.parse(JSON.stringify(C.data)); data.pages.splice(i, 1);
+            Object.assign(C, await api("PUT", `projects/${slug}/chapters/${num}`, data)); draw();
+          }) }, "✕")));
+    }));
+    if (!pages.length) grid.replaceChildren(el("p", { class: "muted" }, t("pg.none")));
+  }
+  draw();
+  body.append(el("div", { class: "card" }, el("p", {}, t("pg.add")), filePicker("image/*", true, safe(async (files) => {
+    files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    for (const f of files) { Object.assign(C, await upload(`projects/${slug}/chapters/${num}/page-image`, f)); draw(); }
+    toast(t("saved"));
+  }), "＋ " + t("upload"))), grid);
+}
+
+function tabPublish({ slug, num, P, C, body }) {
+  const target = select(INFO.targets, (P.data.publish || {}).target || "mangaters");
+  const lang = langSelect(C, true);
+  const opts = {};
+  const box = (k) => el("label", { class: "check" }, (opts[k] = el("input", { type: "checkbox", checked: k === "dry_run" })), t({ dry_run: "pub.dry", replace: "pub.replace", draft: "pub.draft", cover: "pub.cover", update_meta: "pub.meta" }[k]));
+  const result = el("div");
+  body.append(el("div", { class: "card" }, el("div", { class: "hint" }, t("pub.hint")),
+    el("div", { class: "fields" }, field(t("pub.target"), target), field(t("pub.lang"), lang)),
+    el("div", {}, box("dry_run"), box("replace"), box("draft"), box("cover"), box("update_meta")), el("div", { class: "spacer" }),
+    el("button", { onclick: safe(async () => {
+      if (!opts.dry_run.checked && target.value === "mangaters" && !confirm(t("pub.confirm"))) return;
+      const params = { target: target.value, lang: lang.value };
+      for (const [k, n] of Object.entries(opts)) params[k] = n.checked;
+      await runJob(slug, num, "publish", params, (where) => {
+        result.replaceChildren(el("div", { class: "card" }, "✅ ", /^https?:/.test(where) ? el("a", { href: where, target: "_blank", rel: "noopener" }, where) : where));
+      });
+    }) }, t("pub.go"))), result);
+}
+
+// ---------------- settings ----------------
+async function viewSettings() {
+  const S = await api("GET", "settings");
+  const inputs = {};
+  const secret = (k, label) => el("div", {}, el("label", {}, label, " · ", el("span", { class: S[k].set ? "ok" : "muted" }, S[k].set ? t("set.saved") : t("set.notset"))),
+    el("div", { class: "row" }, (inputs[k] = el("input", { type: "password", class: "grow", placeholder: S[k].set ? "••••••••" : "", autocomplete: "off" })),
+      S[k].set ? el("button", { class: "danger small", onclick: safe(async () => { await api("PUT", "settings", { [k]: "" }); route(); }) }, t("set.clear")) : null));
+  const plain = (k, label, ph) => field(label, (inputs[k] = el("input", { value: S[k].value || "", placeholder: ph || "" })));
+  const sel = (k, label, opts) => field(label, (inputs[k] = select([["", "-"], ...opts], S[k].value)));
+  $app().replaceChildren(el("h1", {}, t("set.title")), el("div", { class: "hint" }, t("set.hint"), el("br"), t("set.folder") + ": ", el("code", {}, INFO.dir || "")),
+    el("div", { class: "card" }, el("h2", {}, t("set.defaults")), el("div", { class: "fields" },
+      sel("COMIC69_IMAGE_PROVIDER", t("set.image"), INFO.image), sel("COMIC69_LLM_PROVIDER", t("set.llm"), INFO.llm))),
+    el("div", { class: "card" }, el("h2", {}, "API"), el("div", { class: "fields" },
+      secret("OPENAI_API_KEY", "OpenAI API key"), secret("GEMINI_API_KEY", "Google Gemini API key"),
+      secret("ANTHROPIC_API_KEY", "Anthropic API key"), secret("REPLICATE_API_TOKEN", "Replicate API token"))),
+    el("div", { class: "card" }, el("h2", {}, t("set.mangaters")), el("div", { class: "fields" },
+      plain("MANGATERS_URL", t("set.url"), "https://"), secret("MANGATERS_API_KEY", "AGENT_API_KEY"))),
+    el("details", { class: "card" }, el("summary", {}, t("set.advanced")), el("div", { class: "fields" },
+      plain("OPENAI_BASE_URL", "OPENAI_BASE_URL", "https://api.openai.com/v1"), plain("COMIC69_OPENAI_MODEL", "COMIC69_OPENAI_MODEL", "gpt-5-mini"),
+      plain("COMIC69_OPENAI_IMAGE_MODEL", "COMIC69_OPENAI_IMAGE_MODEL", "gpt-image-1.5"), plain("COMIC69_GEMINI_MODEL", "COMIC69_GEMINI_MODEL", "gemini-2.5-flash"),
+      plain("COMIC69_GEMINI_IMAGE_MODEL", "COMIC69_GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image"), plain("COMIC69_ANTHROPIC_MODEL", "COMIC69_ANTHROPIC_MODEL", "claude-sonnet-5-5"),
+      plain("COMIC69_REPLICATE_MODEL", "COMIC69_REPLICATE_MODEL", "black-forest-labs/flux-schnell"), plain("COMIC69_A1111_URL", "COMIC69_A1111_URL", "http://127.0.0.1:7860"),
+      plain("COMIC69_IMAGE_CMD", "COMIC69_IMAGE_CMD"), plain("COMIC69_LLM_CMD", "COMIC69_LLM_CMD", "ollama run llama3.2"), plain("COMIC69_INPAINT_CMD", "COMIC69_INPAINT_CMD"))),
+    el("div", { class: "sticky-save" }, el("button", { onclick: safe(async () => {
+      const out = {};
+      for (const [k, n] of Object.entries(inputs)) if (n.type !== "password" || n.value) out[k] = n.value;
+      await api("PUT", "settings", out); toast(t("saved")); route();
+    }) }, t("save"))));
+}
+
+// ---------------- start ----------------
+api("GET", "info").then((i) => { INFO = i; route(); }).catch((e) => $app().replaceChildren(el("div", { class: "card bad" }, e.message)));

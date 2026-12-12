@@ -160,7 +160,7 @@ def cmd_script_check(args):
     problems = []
     for pi, ki, panel in ch.panels():
         if not (panel.get("description") or panel.get("prompt") or panel.get("image")):
-            problems.append(f"{panel['id']}: no description/prompt and no image")
+            problems.append(f"{panel['id']}: empty panel: write a description (or add an image)")
         for cid in panel.get("characters", []) or []:
             if cid not in chars:
                 problems.append(f"{panel['id']}: unknown character '{cid}' (add it: comic69 character add {cid} ...)")
@@ -338,6 +338,12 @@ def cmd_translate_images(args):
         print(f"Translated pages in {out}")
 
 
+def cmd_ui(args):
+    from .web.server import serve
+
+    serve(args.dir, args.port, not args.no_browser, args.host)
+
+
 # ---------------- parser ----------------
 
 
@@ -450,6 +456,13 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--no-render", action="store_true", help="use pages already in out/<lang>/")
     s.add_argument("--dry-run", action="store_true")
     s.set_defaults(fn=cmd_publish)
+
+    s = sub.add_parser("ui", help="open the web interface in your browser")
+    s.add_argument("--dir", help="folder where comics are kept (default ~/comic69 or $COMIC69_HOME)")
+    s.add_argument("--port", type=int, default=6969)
+    s.add_argument("--host", default="127.0.0.1", help="0.0.0.0 to serve other machines (needs COMIC69_UI_PASSWORD)")
+    s.add_argument("--no-browser", action="store_true")
+    s.set_defaults(fn=cmd_ui)
 
     trp = sub.add_parser("translate", help="translate a script, or finished comic images").add_subparsers(dest="sub", required=True)
     s = trp.add_parser("script", help="translate balloon text of a chapter made with comic69")
