@@ -28,6 +28,12 @@ lettering, terjemahan, sampai chapter terbit.
 3. Klik dua kali **`start-windows.bat`** (Windows) atau **`start-mac.command`** (Mac). Saat pertama
    kali dijalankan, comic69 akan dipasang dulu, lalu browser terbuka dengan sendirinya.
 
+**Muncul pesan "Apple could not verify start-mac.command..." di Mac?** Itu wajar untuk file yang
+diunduh dari internet dan tidak ditandatangani developer Apple. Klik **Done**, buka **System Settings →
+Privacy & Security**, gulir ke bawah, klik **Open Anyway** di samping start-mac.command, lalu konfirmasi.
+Ini cukup dilakukan sekali. (Cara lain: buka Terminal, ketik `bash ` dengan spasi, seret file
+start-mac.command ke jendela Terminal, lalu tekan Enter.)
+
 Di aplikasi web Anda bisa membuat komik dan karakter, menulis naskah lewat formulir (atau
 dibuatkan draf oleh AI), mengunggah gambar sendiri atau membuat panel dengan AI, melihat
 pratinjau, menerjemahkan (naskah maupun halaman yang sudah jadi), dan menerbitkan ke Mangaters.

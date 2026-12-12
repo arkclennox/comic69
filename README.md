@@ -28,6 +28,12 @@ translation and a published chapter, with any AI agent or none at all.
 3. Double-click **`start-windows.bat`** (Windows) or **`start-mac.command`** (macOS; Linux: run it
    from a terminal). The first run installs comic69, then your browser opens comic69.
 
+**macOS says "Apple could not verify start-mac.command..."?** That is normal for files downloaded
+from the internet that are not signed by an Apple developer. Click **Done**, open **System Settings →
+Privacy & Security**, scroll down and click **Open Anyway** next to start-mac.command, then confirm.
+You only do this once. (Alternative: open Terminal, type `bash ` with a space, drag start-mac.command
+into the window, and press Enter.)
+
 In the web app you create comics and characters, write the script with forms (or let AI draft it),
 upload your own drawings or generate panels with AI, preview pages, translate (scripts or finished
 pages) and publish to Mangaters. Put API keys in **Settings**; they are stored in `~/comic69/.env`
