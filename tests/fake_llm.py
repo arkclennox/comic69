@@ -5,7 +5,10 @@ import sys
 
 prompt = sys.stdin.read()
 if "Find every piece of text" in prompt:
-    print('```json\n[{"box": [100, 50, 600, 120], "kind": "bubble", "text": "Some cities only exist after midnight."}]\n```')
+    r = {"box": [100, 50, 600, 120], "kind": "bubble", "text": "Some cities only exist after midnight."}
+    if '"translation"' in prompt:  # detection and translation in one go
+        r["translation"] = "[ID] " + r["text"]
+    print("```json\n" + json.dumps([r]) + "\n```")
     sys.exit(0)
 if "Reply with ONLY YAML" in prompt:
     print("""```yaml

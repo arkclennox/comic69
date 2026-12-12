@@ -183,7 +183,7 @@ def fetch_pages(links: str | list[str], log=print, public_only: bool = False) ->
                 except Comic69Error:
                     return u, None
 
-            with ThreadPoolExecutor(6) as pool:
+            with ThreadPoolExecutor(8) as pool:
                 got = list(pool.map(grab, cands))
             kept = 0
             for u, d in got:

@@ -355,9 +355,10 @@ def job_action(ws: Workspace, slug: str, number: float, action: str, prm: dict) 
             work, out = fresh.dir / "work" / to, fresh.out_dir(to)
             if work.exists():
                 shutil.rmtree(work)
-            log(f"STEP 2/4 · Finding the speech balloons on {len(images)} page(s)")
-            detect(images, work, prm.get("detector") or "llm", prov, bool(prm.get("rtl")), log=log)
-            log("STEP 3/4 · Translating the text")
+            log(f"STEP 2/4 · Finding and translating the speech balloons on {len(images)} page(s)")
+            detect(images, work, prm.get("detector") or "llm", prov, bool(prm.get("rtl")), log=log,
+                   to=to, glossary=glossary_for(proj, to))
+            log("STEP 3/4 · Translating any text that is left")
             n = translate_regions(work, prm.get("from") or fresh.language, to, prov, glossary_for(proj, to))
             log(f"Translated {n} text region(s)")
             log("STEP 4/4 · Cleaning the balloons and writing the translation in")
@@ -372,7 +373,8 @@ def job_action(ws: Workspace, slug: str, number: float, action: str, prm: dict) 
             images = [ch.panel_path(pn) for *_, pn in ch.panels() if ch.panel_path(pn)]
             work, out = ch.dir / "work" / to, ch.out_dir(to)
             if not prm.get("typeset_only"):
-                detect(images, work, prm.get("detector") or "llm", prov, bool(prm.get("rtl")), log=log)
+                detect(images, work, prm.get("detector") or "llm", prov, bool(prm.get("rtl")), log=log,
+                       to=to, glossary=glossary_for(proj, to))
                 n = translate_regions(work, prm.get("from") or ch.language, to, prov, glossary_for(proj, to))
                 log(f"Translated {n} text region(s)")
             if out.exists():

@@ -4,6 +4,7 @@
 // ---------------- i18n ----------------
 const T = {
   id: {
+    "fl.read": "Sudah dibaca {a} dari {b} bagian",
     "err.install": "{tool} gagal dipasang. Biasanya karena internet atau server {tool} sedang bermasalah. Tunggu sebentar lalu tekan Pasang lagi. Detail ada di bawah.",
     "err.ailogin": "Alat AI-nya belum masuk (login). Buka Hubungkan AI, pilih alatnya, lalu tekan Masuk.",
     "err.ailimit": "Kuota paket AI-mu sedang habis. Tunggu sebentar, atau pilih AI lain di Hubungkan AI.",
@@ -20,7 +21,7 @@ const T = {
     "ft.own.h1": "Pilih gambar karya Anda. Satu gambar menjadi satu panel, urut sesuai nama file.", "ft.own.h2": "Tambahkan balon kata di tiap panel.", "ft.own.h3": "Lihat pratinjau halamannya.", "ft.own.h4": "Unduh atau terbitkan.",
     "ft.new.h1": "Isi judul dan jenis komiknya.", "ft.new.h2": "Tulis naskah: halaman, panel, dan balon kata.", "ft.new.h3": "Isi gambar tiap panel dengan AI atau karya Anda.", "ft.new.h4": "Pratinjau, terjemahkan, lalu terbitkan.",
     "fl.title": "Sedang menerjemahkan komik dari link...", "fl.done": "Selesai! Hasil terjemahan ada di bawah.", "fl.failed": "Terjemahan berhenti",
-    "fl.s1": "Mengambil gambar dari halaman", "fl.s2": "Mendeteksi balon percakapan", "fl.s3": "Menerjemahkan teks", "fl.s4": "Mengedit gambar dengan terjemahan",
+    "fl.s1": "Mengambil gambar dari halaman", "fl.s2": "Membaca & menerjemahkan balon", "fl.s3": "Memeriksa sisa teks", "fl.s4": "Mengedit gambar dengan terjemahan",
     "lk.fromLink": "Dari link", "lk.fromFile": "Dari file di komputer", "lk.go": "Ambil halaman", "lk.added": "halaman ditambahkan",
     "lk.d": "Tempel link halaman chapter di situs web. comic69 mengambil gambarnya, mendeteksi balon percakapan, lalu menerjemahkan dan mengeditnya otomatis. Bisa juga link gambar, ZIP/CBZ, Google Drive, atau Dropbox.",
     "lk.ph": "https://contoh.com/komik/chapter-1", "lk.need": "Tempel link atau pilih file dulu.", "lk.untitled": "Komik terjemahan",
@@ -145,6 +146,7 @@ const T = {
     "act.translate_images": "Menerjemahkan halaman", "act.publish": "Menerbitkan",
   },
   en: {
+    "fl.read": "Read {a} of {b} parts",
     "err.install": "{tool} could not be installed, usually because of the internet or {tool}'s server. Wait a moment and press Install again. Details below.",
     "err.ailogin": "The AI tool is not signed in. Open Connect AI, pick the tool and press Sign in.",
     "err.ailimit": "Your AI plan's usage limit is reached. Wait a while, or pick another AI in Connect AI.",
@@ -161,7 +163,7 @@ const T = {
     "ft.own.h1": "Choose your artwork. One image becomes one panel, ordered by file name.", "ft.own.h2": "Add speech balloons to each panel.", "ft.own.h3": "Preview the pages.", "ft.own.h4": "Download or publish.",
     "ft.new.h1": "Fill in the title and type.", "ft.new.h2": "Write the script: pages, panels and balloons.", "ft.new.h3": "Fill each panel with AI art or your own.", "ft.new.h4": "Preview, translate, then publish.",
     "fl.title": "Translating the comic from the link...", "fl.done": "Done! The translation is below.", "fl.failed": "Translation stopped",
-    "fl.s1": "Getting the images from the page", "fl.s2": "Finding the speech balloons", "fl.s3": "Translating the text", "fl.s4": "Writing the translation into the images",
+    "fl.s1": "Getting the images from the page", "fl.s2": "Reading & translating the balloons", "fl.s3": "Checking leftover text", "fl.s4": "Writing the translation into the images",
     "lk.fromLink": "From a link", "lk.fromFile": "From files on this computer", "lk.go": "Get pages", "lk.added": "pages added",
     "lk.d": "Paste the link of a chapter page on a website. comic69 gets its images, finds the speech balloons, then translates and re-letters them automatically. Image links, ZIP/CBZ, Google Drive or Dropbox work too.",
     "lk.ph": "https://example.com/comic/chapter-1", "lk.need": "Paste a link or choose files first.", "lk.untitled": "Translated comic",
@@ -881,7 +883,9 @@ function flowCard(jobId, onDone) {
     if (j.status === "missing") { box.remove(); return onDone(false); }
     const steps = (j.log || []).map((l) => (l.match(/^STEP (\d)\/4/) || [])[1]).filter(Boolean);
     const cur = j.status === "done" ? 5 : Number(steps[steps.length - 1] || 1);
-    const last = (j.log || []).filter((l) => !/^STEP/.test(l)).slice(-1)[0] || "";
+    let last = (j.log || []).filter((l) => !/^STEP/.test(l)).slice(-1)[0] || "";
+    const rd = /^Read (\d+) of (\d+) parts/.exec(last);
+    if (rd) last = t("fl.read").replace("{a}", rd[1]).replace("{b}", rd[2]);
     box.replaceChildren(...[el("h2", {}, j.status === "done" ? "✓ " + t("fl.done") : j.status === "error" ? t("fl.failed") : t("fl.title")),
       el("div", { class: "flow-steps" }, ...names.map((nm, i) => {
         const k = i + 1, state = k < cur ? "done" : k === cur ? (j.status === "error" ? "err" : "on") : "";

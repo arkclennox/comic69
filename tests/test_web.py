@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 import requests
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from comic69.web.server import Workspace, make_handler
 
@@ -49,7 +49,9 @@ def ui(tmp_path, monkeypatch):
 
 def png(color="white", size=(400, 600)):
     b = io.BytesIO()
-    Image.new("RGB", size, color).save(b, "PNG")
+    im = Image.new("RGB", size, color)
+    ImageDraw.Draw(im).ellipse((40, 30, 300, 120), outline="black", width=3)  # something on the page
+    im.save(b, "PNG")
     return b.getvalue()
 
 

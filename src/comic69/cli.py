@@ -343,7 +343,8 @@ def cmd_translate_images(args):
             proj = None
     steps = set((args.steps or "detect,translate,typeset").split(","))
     if "detect" in steps:
-        detect(images, work, args.detector, args.provider, args.rtl)
+        detect(images, work, args.detector, args.provider, args.rtl, to=args.to if "translate" in steps else None,
+               glossary=glossary_for(proj, args.to) if proj else None)
         if args.detector == "agent":
             print(f"Detection jobs written to {work}/*.json. Fill 'regions' (with 'translation'), then run again with --steps typeset")
             return

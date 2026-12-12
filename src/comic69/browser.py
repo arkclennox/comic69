@@ -88,13 +88,13 @@ def _read(p, url, log, min_w, min_h, max_pages, timeout, headless):
         end = time.time() + timeout
         last_h, still = 0, 0
         while time.time() < end:
-            page.mouse.wheel(0, 1400)
-            page.wait_for_timeout(350)
+            page.mouse.wheel(0, 1500)
+            page.wait_for_timeout(200)
             h = page.evaluate("() => document.documentElement.scrollHeight")
             at_end = page.evaluate("() => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 5")
             if at_end:
                 still = still + 1 if h == last_h else 0
-                if still >= 4:
+                if still >= 3:
                     break
             last_h = h
         try:

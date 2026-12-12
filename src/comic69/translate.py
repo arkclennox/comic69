@@ -167,35 +167,84 @@ def _iou(a, b) -> float:
     return inter / min(area(a), area(b))
 
 
-def detect_llm(image: Path, provider: str | None, rtl: bool = False) -> list[dict]:
-    llm = llm_provider(provider)
+TRANSLATE_ADDON = """
+Also give "translation": the text in natural {lang}, as a comic letterer would write it, short enough for the same balloon
+(keep sound effects as short sound words). {glossary}"""
+
+TILE_W = 1024  # vision models don't need more; smaller files upload and read faster
+
+
+def _blank(crop: Image.Image) -> bool:
+    """A strip with nothing on it (webtoon gutters): no need to ask the AI."""
+    from PIL import ImageStat
+
+    small = crop.convert("L").resize((64, max(1, int(64 * crop.height / max(1, crop.width)))))
+    return ImageStat.Stat(small).stddev[0] < 3
+
+
+def _prompt(rtl: bool, to: str | None, glossary: dict | None) -> str:
+    p = DETECT_PROMPT.format(order="right-to-left, top-to-bottom" if rtl else "top-to-bottom, left-to-right")
+    if to:
+        gl = ("Use these fixed translations: " + "; ".join(f"{k} => {v}" for k, v in glossary.items())) if glossary else ""
+        p += TRANSLATE_ADDON.format(lang=lang_name(to), glossary=gl)
+    return p
+
+
+def _detect_tile(image: Path, y0: int, y1: int, provider: str | None, prompt: str) -> list[dict]:
+    """Ask the AI about one slice of a page; boxes come back in page pixels."""
     with Image.open(image) as im:
         im = im.convert("RGB")
-        W, H = im.size
-        regions: list[dict] = []
-        for (y0, y1) in _tiles(W, H):
-            crop = im.crop((0, y0, W, y1))
-            with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tf:
-                crop.save(tf.name)
-            try:
-                raw = llm.complete(DETECT_PROMPT.format(order="right-to-left, top-to-bottom" if rtl else "top-to-bottom, left-to-right"), images=[Path(tf.name)])
-            finally:
-                os.unlink(tf.name)
-            try:
-                found = extract_json(raw)
-            except Exception:
-                raise Comic69Error(f"Could not read the detector reply for {image.name}: {raw[:300]}")
-            th = y1 - y0
-            for r in found or []:
-                b = r.get("box") or r.get("bbox")
-                if not b or len(b) != 4:
-                    continue
-                box = [int(b[0] / 1000 * W), int(y0 + b[1] / 1000 * th), int(b[2] / 1000 * W), int(y0 + b[3] / 1000 * th)]
-                box = [min(box[0], box[2]), min(box[1], box[3]), max(box[0], box[2]), max(box[1], box[3])]
-                if any(_iou(box, o["box"]) > 0.6 for o in regions):
-                    continue  # duplicate from overlapping tiles
-                regions.append({"box": box, "kind": r.get("kind", "bubble"), "text": r.get("text", ""), "sfx": bool(r.get("sfx"))})
+        W = im.size[0]
+        crop = im.crop((0, y0, W, y1))
+    if _blank(crop):
+        return []
+    if crop.width > TILE_W:
+        crop = crop.resize((TILE_W, int(crop.height * TILE_W / crop.width)))
+    with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as tf:
+        crop.save(tf.name, quality=88)
+    try:
+        raw = llm_provider(provider).complete(prompt, images=[Path(tf.name)])
+    finally:
+        os.unlink(tf.name)
+    try:
+        found = extract_json(raw)
+    except Exception:
+        raise Comic69Error(f"Could not read the detector reply for {image.name}: {raw[:300]}")
+    th, out = y1 - y0, []
+    for r in found or []:
+        b = r.get("box") or r.get("bbox") if isinstance(r, dict) else None
+        if not b or len(b) != 4:
+            continue
+        box = [int(b[0] / 1000 * W), int(y0 + b[1] / 1000 * th), int(b[2] / 1000 * W), int(y0 + b[3] / 1000 * th)]
+        box = [min(box[0], box[2]), min(box[1], box[3]), max(box[0], box[2]), max(box[1], box[3])]
+        reg = {"box": box, "kind": r.get("kind", "bubble"), "text": r.get("text", ""), "sfx": bool(r.get("sfx"))}
+        if r.get("translation"):
+            reg["translation"] = str(r["translation"])
+        out.append(reg)
+    return out
+
+
+def _merge(parts: list[list[dict]]) -> list[dict]:
+    regions: list[dict] = []
+    for found in parts:
+        for r in found:
+            if not any(_iou(r["box"], o["box"]) > 0.6 for o in regions):  # duplicate from overlapping tiles
+                regions.append(r)
     return regions
+
+
+def detect_llm(image: Path, provider: str | None, rtl: bool = False, to: str | None = None, glossary: dict | None = None) -> list[dict]:
+    with Image.open(image) as im:
+        W, H = im.size
+    prompt = _prompt(rtl, to, glossary)
+    return _merge([_detect_tile(image, y0, y1, provider, prompt) for (y0, y1) in _tiles(W, H)])
+
+
+def workers() -> int:
+    try:
+        return max(1, min(16, int(env("COMIC69_WORKERS") or 4)))
+    except ValueError:
+        return 4
 
 
 def detect_local(image: Path, provider: str | None) -> list[dict]:
@@ -231,9 +280,20 @@ def detect_local(image: Path, provider: str | None) -> list[dict]:
     return regions
 
 
-def detect(images: list[Path], work: Path, detector: str, provider: str | None, rtl: bool, log=print) -> list[Path]:
+def detect(images: list[Path], work: Path, detector: str, provider: str | None, rtl: bool, log=print,
+           to: str | None = None, glossary: dict | None = None) -> list[Path]:
+    """Find (and, with `to`, also translate) the text on every page. Pages and slices are read in parallel
+    (COMIC69_WORKERS, default 4), and progress with an estimate of the time left goes to `log`."""
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
     work.mkdir(parents=True, exist_ok=True)
-    out = []
+    files = [work / f"{img.stem}.json" for img in images]
+    if detector == "agent":
+        for img, f in zip(images, files):
+            data = {"image": str(img.resolve()), "regions": [], "instructions": "Fill 'regions' with {box:[x0,y0,x1,y1] in pixels, kind:'bubble'|'free', text, translation}."}
+            f.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        return files
     if detector == "local":
         try:
             from .detector_local import ensure_ready
@@ -242,24 +302,50 @@ def detect(images: list[Path], work: Path, detector: str, provider: str | None, 
         except Exception as e:
             log(f"Local detector not available ({e}). Using AI vision instead; the result is the same, only slower.")
             detector = "llm"
-    for img in images:
-        f = work / f"{img.stem}.json"
-        if detector == "agent":
-            data = {"image": str(img.resolve()), "regions": [], "instructions": "Fill 'regions' with {box:[x0,y0,x1,y1] in pixels, kind:'bubble'|'free', text, translation}."}
+
+    # one task per page slice (AI vision) or per page (local detector)
+    prompt = _prompt(rtl, to, glossary)
+    tasks: list[tuple[int, object]] = []
+    for i, img in enumerate(images):
+        if detector == "local":
+            tasks.append((i, ("local", img)))
         else:
-            log(f"[detect:{detector}] {img.name}")
-            regions = None
-            if detector == "local":
-                try:
-                    regions = detect_local(img, provider)
-                except Exception as e:
-                    log(f"Local detector failed on {img.name} ({e}). Using AI vision for this page.")
-            if regions is None:
-                regions = detect_llm(img, provider, rtl)
-            data = {"image": str(img.resolve()), "regions": regions}
-        f.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-        out.append(f)
-    return out
+            with Image.open(img) as im:
+                W, H = im.size
+            tasks.extend((i, ("tile", img, y0, y1)) for (y0, y1) in _tiles(W, H))
+
+    def run(task):
+        if task[0] == "local":
+            img = task[1]
+            try:
+                return detect_local(img, provider)
+            except Exception as e:
+                log(f"Local detector failed on {img.name} ({e}). Using AI vision for this page.")
+                return detect_llm(img, provider, rtl, to, glossary)
+        _, img, y0, y1 = task
+        return _detect_tile(img, y0, y1, provider, prompt)
+
+    n_workers = min(workers(), max(1, len(tasks)))
+    log(f"Reading {len(images)} page(s) in {len(tasks)} part(s), {n_workers} at a time")
+    results: list[list] = [[] for _ in images]
+    lock, done = threading.Lock(), [0]
+
+    def step(item):
+        i, task = item
+        found = run(task)
+        with lock:
+            results[i].append((task, found))
+            done[0] += 1
+            log(f"Read {done[0]} of {len(tasks)} parts")
+
+    with ThreadPoolExecutor(n_workers) as pool:
+        for _ in pool.map(step, tasks):
+            pass
+    for i, (img, f) in enumerate(zip(images, files)):
+        parts = sorted(results[i], key=lambda tf: tf[0][2] if tf[0][0] == "tile" else 0)
+        regions = _merge([found for _, found in parts])
+        f.write_text(json.dumps({"image": str(img.resolve()), "regions": regions}, ensure_ascii=False, indent=2), encoding="utf-8")
+    return files
 
 
 def translate_regions(work: Path, src: str, dst: str, provider: str | None, glossary: dict | None = None) -> int:
