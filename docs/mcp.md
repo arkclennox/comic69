@@ -18,15 +18,20 @@ There are two servers:
 
 ## In the cloud (nothing to install)
 
-If your Mangaters site is on Cloudflare, comic69 also runs there, next to the site, as a remote MCP server.
-Add one address to your agent; the Mangaters agent key (`AGENT_API_KEY`) is the password:
+comic69 can run on Cloudflare as its own Worker (folder [`cloud/`](../cloud)): a Worker in front of a
+Container running comic69, with the comics kept in an R2 bucket. Agents add one address; `COMIC69_KEY` is
+the password:
 
-- Claude Code: `claude mcp add --scope user --transport http comic69 https://<your-site>/api/comic69/mcp --header "Authorization: Bearer <AGENT_API_KEY>"`
-- Apps that only take an address (claude.ai and Claude Desktop custom connectors, ChatGPT): `https://<your-site>/api/comic69/mcp/<AGENT_API_KEY>`
-- Others: an HTTP (streamable) MCP server at `https://<your-site>/api/comic69/mcp` with the header `Authorization: Bearer <AGENT_API_KEY>`.
+- Claude Code: `claude mcp add --scope user --transport http comic69 https://comic69.<you>.workers.dev/mcp --header "Authorization: Bearer <COMIC69_KEY>"`
+- Apps that only take an address (claude.ai and Claude Desktop custom connectors, ChatGPT): `https://comic69.<you>.workers.dev/mcp/<COMIC69_KEY>`
+- Others: an HTTP (streamable) MCP server at `https://comic69.<you>.workers.dev/mcp` with the header `Authorization: Bearer <COMIC69_KEY>`.
 
-There the agent gives links or the images themselves (`uploads`) instead of file paths, `export` returns a
-download link, and `publish` goes straight to that site. Comics are kept in the site's R2 storage.
+There the agent gives links or the images themselves (`uploads`) instead of file paths, and `export`
+returns a download link. To publish, set `MANGATERS_URL` and the `MANGATERS_API_KEY` secret on the Worker.
+
+Set it up once (needs the Workers Paid plan, for Containers): create an R2 bucket named `comic69`, then in
+Workers & Pages import this repository with **Path** `cloud` and deploy command `npx wrangler deploy`, and add
+the secret `COMIC69_KEY` (16+ characters). Every push to main redeploys it.
 
 ## Add it to your agent
 

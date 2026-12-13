@@ -1,0 +1,18 @@
+{
+  "name": "comic69-cloud",
+  "private": true,
+  "description": "comic69's MCP server on Cloudflare: a Worker in front of a Container, comics kept in R2",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cloudflare/containers": "^0.3.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20251201.0",
+    "typescript": "^5",
+    "wrangler": "^4.173.1"
+  }
+}

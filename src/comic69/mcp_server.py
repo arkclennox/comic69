@@ -680,9 +680,6 @@ class Server:
         out = {"job": j.id, "title": j.title, "status": j.status, "seconds": int(time.time() - j.started), "log": j.log[-15:]}
         if j.status == "done":
             out["result"] = j.result
-            inner, public = os.environ.get("MANGATERS_URL", ""), getattr(self.here, "public", "")
-            if self.store and inner and public and isinstance(j.result, str):  # cloud: show the site's real address
-                out["result"] = j.result.replace(inner.rstrip("/"), public.split("/api/comic69")[0])
         elif j.status == "error":
             out["error"] = j.error
         else:
@@ -696,6 +693,9 @@ class Server:
         try:
             return Mangaters()._api({})
         except Comic69Error:
+            if self.store:
+                raise Comic69Error("Mangaters is not connected yet. On the comic69 Worker in Cloudflare, set the MANGATERS_URL variable "
+                                   "(the site address) and the MANGATERS_API_KEY secret (the site's AGENT_API_KEY).") from None
             raise Comic69Error("Mangaters is not connected yet. The person adds the site address and its API key in the comic69 app "
                                "(Pengaturan > Mangaters), saved as MANGATERS_URL and MANGATERS_API_KEY.") from None
 

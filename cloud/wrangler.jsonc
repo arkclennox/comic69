@@ -1,0 +1,33 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// comic69's MCP server for AI agents: this Worker checks the key and hands requests to a Container
+	// running comic69 (Python). Agents connect to https://comic69.<your-subdomain>.workers.dev/mcp
+	"name": "comic69",
+	"main": "worker.ts",
+	"compatibility_date": "2026-12-01",
+	"compatibility_flags": ["nodejs_compat"],
+	"observability": { "enabled": true },
+	"containers": [
+		{
+			"class_name": "Comic69",
+			"image": "./Dockerfile",
+			"image_build_context": "..",
+			"instance_type": "standard-1",
+			"max_instances": 1
+		}
+	],
+	"durable_objects": {
+		"bindings": [{ "name": "COMIC69", "class_name": "Comic69" }]
+	},
+	"exports": {
+		"Comic69": { "type": "durable-object", "storage": "sqlite" }
+	},
+	// comic69's comics folder lives here (the container's own disk is wiped when it sleeps)
+	"r2_buckets": [{ "binding": "STORE", "bucket_name": "comic69" }],
+	"vars": {
+		// Your Mangaters site, for the publish tools (optional). Its key goes in the MANGATERS_API_KEY secret.
+		"MANGATERS_URL": ""
+	}
+	// Secrets (Settings > Variables and Secrets): COMIC69_KEY (16+ characters, the password agents use),
+	// MANGATERS_API_KEY (optional, the AGENT_API_KEY of your Mangaters site).
+}
