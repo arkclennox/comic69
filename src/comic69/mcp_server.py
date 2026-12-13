@@ -299,6 +299,8 @@ class Server:
 
     # -- dispatch --
     def call(self, name: str, a: dict):
+        if self.store:
+            self.store.ready.wait(300)  # comics are still coming down from cloud storage
         self.ws.load_env()  # pick up settings the person saved in the app since we started
         a = a or {}
         if self.store and a.get("comic"):
@@ -678,6 +680,9 @@ class Server:
         out = {"job": j.id, "title": j.title, "status": j.status, "seconds": int(time.time() - j.started), "log": j.log[-15:]}
         if j.status == "done":
             out["result"] = j.result
+            inner, public = os.environ.get("MANGATERS_URL", ""), getattr(self.here, "public", "")
+            if self.store and inner and public and isinstance(j.result, str):  # cloud: show the site's real address
+                out["result"] = j.result.replace(inner.rstrip("/"), public.split("/api/comic69")[0])
         elif j.status == "error":
             out["error"] = j.error
         else:
@@ -812,8 +817,8 @@ def serve_http(directory: str | None = None, host: str = "127.0.0.1", port: int 
     from .cloudstore import from_env
 
     server.store = from_env(server.ws.root)
-    if server.store:
-        server.store.start()
+    if server.store:  # answer right away; tool calls wait until the comics are down
+        threading.Thread(target=server.store.start, daemon=True).start()
 
     class H(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"

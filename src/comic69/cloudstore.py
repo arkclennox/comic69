@@ -38,6 +38,7 @@ class CloudStore:
         self.remote: dict[str, int] = {}  # key -> size, as last seen in the store
         self.seen: dict[str, tuple[float, int]] = {}  # key -> (mtime, size) of what the store holds
         self.pulled: set[str] = set()  # comics whose images are on disk
+        self.ready = threading.Event()  # set once the text files are down
 
     # -- store calls --
     def _o(self, key: str) -> str:
@@ -60,11 +61,18 @@ class CloudStore:
     # -- down --
     def start(self) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
-        with self.lock:
-            self.remote = self._list()
-            for key in self.remote:
-                if Path(key).suffix.lower() in TEXT:
-                    self._get(key)
+        for attempt in range(10):
+            try:
+                with self.lock:
+                    self.remote = self._list()
+                    for key in self.remote:
+                        if Path(key).suffix.lower() in TEXT:
+                            self._get(key)
+                break
+            except Exception as e:
+                print(f"comic69: cloud storage not reachable yet ({e})", file=sys.stderr)
+                time.sleep(2 + attempt)
+        self.ready.set()
         threading.Thread(target=self._loop, daemon=True).start()
         print(f"comic69: {len(self.remote)} file(s) in cloud storage", file=sys.stderr)
 

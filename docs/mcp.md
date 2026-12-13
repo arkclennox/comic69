@@ -16,6 +16,18 @@ There are two servers:
 | **comic69** | on your computer (the agent starts it by itself, nothing to keep open) | translate and make comics, export, publish to Mangaters |
 | **Mangaters** | on your Mangaters site (`<site>/api/mcp`) | manage the site from anywhere: comics, covers, chapters from image links, publish |
 
+## In the cloud (nothing to install)
+
+If your Mangaters site is on Cloudflare, comic69 also runs there, next to the site, as a remote MCP server.
+Add one address to your agent; the Mangaters agent key (`AGENT_API_KEY`) is the password:
+
+- Claude Code: `claude mcp add --scope user --transport http comic69 https://<your-site>/api/comic69/mcp --header "Authorization: Bearer <AGENT_API_KEY>"`
+- Apps that only take an address (claude.ai and Claude Desktop custom connectors, ChatGPT): `https://<your-site>/api/comic69/mcp/<AGENT_API_KEY>`
+- Others: an HTTP (streamable) MCP server at `https://<your-site>/api/comic69/mcp` with the header `Authorization: Bearer <AGENT_API_KEY>`.
+
+There the agent gives links or the images themselves (`uploads`) instead of file paths, `export` returns a
+download link, and `publish` goes straight to that site. Comics are kept in the site's R2 storage.
+
 ## Add it to your agent
 
 You add comic69 from your agent's own MCP settings, the same way as any other MCP server. comic69 does
