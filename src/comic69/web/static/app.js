@@ -451,14 +451,13 @@ async function route() {
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
   document.querySelectorAll("[data-t]").forEach((n) => (n.textContent = t(n.dataset.t)));
   document.getElementById("langToggle").textContent = LANG === "id" ? "EN" : "ID";
-  const section = { settings: "settings", ai: "ai", agents: "agents", comics: "comics", p: "comics", translate: "translate", idea: "idea", own: "own", new: "new" }[parts[0]] || "home";
+  const section = { settings: "settings", ai: "ai", comics: "comics", p: "comics", translate: "translate", idea: "idea", own: "own", new: "new" }[parts[0]] || "home";
   drawSide(section);
   window.scrollTo(0, 0);
   try {
     if (parts[0] === "settings") return await viewSettings();
     if (parts[0] === "ai" && parts[1]) return await viewConnect(parts[1]);
     if (parts[0] === "ai") return await viewAI();
-    if (parts[0] === "agents") return await viewAgents();
     if (parts[0] === "comics") return await viewComics();
     if (FEATURE_OF[parts[0]]) return await viewFeature(parts[0]);
     if (parts[0] === "p" && parts[2] === "c") return await viewChapter(parts[1], parts[3], parts[4] || "");
@@ -1310,84 +1309,6 @@ async function viewConnect(n) {
 const KEY_ENV_OF = { anthropic: "ANTHROPIC_API_KEY", openai: "OPENAI_API_KEY", gemini: "GEMINI_API_KEY" };
 const MODEL_ENV_OF = { "claude-code": "COMIC69_CLAUDE_CODE_MODEL", codex: "COMIC69_CODEX_MODEL", "gemini-cli": "COMIC69_GEMINI_CLI_MODEL", opencode: "COMIC69_OPENCODE_MODEL",
   anthropic: "COMIC69_ANTHROPIC_MODEL", openai: "COMIC69_OPENAI_MODEL", gemini: "COMIC69_GEMINI_MODEL", custom: "COMIC69_CUSTOM_MODEL" };
-
-// ---------------- connect your AI agents (MCP) ----------------
-Object.assign(T.id, {
-  "nav.agents": "Hubungkan agent",
-  "ag.sub": "Pakai comic69 langsung dari jendela chat agent AI-mu. Agent-mu sendiri yang membaca dan menerjemahkan komik, memakai langganan yang sudah kamu punya di agent itu. Tidak perlu kunci API.",
-  "ag.how": "Cara pakai", "ag.how1": "Klik Hubungkan pada agent yang kamu pakai.", "ag.how2": "Tutup agent itu lalu buka lagi, supaya comic69 muncul di sana.",
-  "ag.how3": "Minta lewat chat, misalnya:", "ag.example": "Pakai comic69: terjemahkan komik di link ini ke bahasa Indonesia, lalu tunjukkan hasilnya. https://...",
-  "ag.how4": "Komik yang dibuat agent muncul juga di Komik saya, dan sebaliknya.",
-  "ag.connected": "Terhubung", "ag.found": "Ada di komputer ini", "ag.notFound": "Belum ada di komputer ini",
-  "ag.connect": "Hubungkan", "ag.disconnect": "Lepas", "ag.done": "Terhubung. Tutup lalu buka lagi {x}.", "ag.removed": "Dilepas dari {x}.",
-  "ag.manual": "Cara manual", "ag.file": "Tempel ke file ini:", "ag.cmd": "Atau jalankan perintah ini di Terminal:", "ag.copy": "Salin", "ag.copied": "Disalin",
-  "ag.serverOnly": "comic69 sedang berjalan di server. Menghubungkan agent hanya bisa dari comic69 di komputermu sendiri.",
-  "ag.unreadable": "File pengaturan agent ini tidak bisa dibaca otomatis. Pakai Cara manual di bawah.",
-  "ag.mg": "Mangaters langsung (tanpa comic69)",
-  "ag.mg.d": "Agent juga bisa mengelola situs Mangaters langsung: melihat komik, mengubah info, mengunggah chapter dari link gambar, menerbitkan. Ini berjalan di situs Mangaters, jadi bisa dipakai dari komputer mana pun. Ganti KUNCI_API dengan kunci agent Mangaters (AGENT_API_KEY).",
-  "ag.mg.nourl": "Isi dulu alamat situs Mangaters di Pengaturan, supaya alamatnya terisi otomatis di sini.",
-  "ag.mg.other": "Agent lain (Codex, Gemini CLI, OpenCode, Cursor): tambahkan server MCP jenis HTTP dengan alamat dan header ini:",
-});
-Object.assign(T.en, {
-  "nav.agents": "Connect agents",
-  "ag.sub": "Use comic69 straight from your AI agent's chat. Your agent reads and translates the comic itself, on the plan you already have with it. No API key needed.",
-  "ag.how": "How it works", "ag.how1": "Click Connect on the agent you use.", "ag.how2": "Close that agent and open it again, so comic69 shows up there.",
-  "ag.how3": "Ask in the chat, for example:", "ag.example": "Use comic69: translate the comic at this link into English, then show me the result. https://...",
-  "ag.how4": "Comics your agent makes show up in My comics too, and the other way round.",
-  "ag.connected": "Connected", "ag.found": "On this computer", "ag.notFound": "Not on this computer",
-  "ag.connect": "Connect", "ag.disconnect": "Remove", "ag.done": "Connected. Close and reopen {x}.", "ag.removed": "Removed from {x}.",
-  "ag.manual": "Do it by hand", "ag.file": "Paste into this file:", "ag.cmd": "Or run this in a terminal:", "ag.copy": "Copy", "ag.copied": "Copied",
-  "ag.serverOnly": "comic69 is running on a server. Agents can only be connected from comic69 on your own computer.",
-  "ag.unreadable": "This agent's settings file can't be read automatically. Use Do it by hand below.",
-  "ag.mg": "Mangaters directly (without comic69)",
-  "ag.mg.d": "Agents can also manage your Mangaters site directly: list comics, edit details, upload chapters from image links, publish. It runs on the Mangaters site, so it works from any computer. Replace KUNCI_API with the Mangaters agent key (AGENT_API_KEY).",
-  "ag.mg.nourl": "Fill in the Mangaters site address in Settings first, so it is filled in here.",
-  "ag.mg.other": "Other agents (Codex, Gemini CLI, OpenCode, Cursor): add an HTTP MCP server with this address and header:",
-});
-const AG_LOOK = { "claude-code": ["#E8A27C", "C"], codex: ["#9fe3c0", "X"], "gemini-cli": ["#8fb7ff", "G"], opencode: ["#d9d9d9", "O"], "claude-desktop": ["#E8A27C", "D"], cursor: ["#c9c9c9", "▲"] };
-function copyBox(text) {
-  const btn = el("button", { class: "ghost small", onclick: async () => {
-    try { await navigator.clipboard.writeText(text); } catch (e) { const ta = el("textarea", {}, text); document.body.append(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
-    btn.textContent = "✓ " + t("ag.copied"); setTimeout(() => (btn.textContent = t("ag.copy")), 1500);
-  } }, t("ag.copy"));
-  return el("div", { class: "copybox" }, el("pre", {}, text), btn);
-}
-async function viewAgents() {
-  const st = await api("GET", "agents");
-  const card = (a) => {
-    const badge = a.connected ? el("span", { class: "badge on" }, "✓ " + t("ag.connected"))
-      : a.installed ? el("span", { class: "badge" }, "● " + t("ag.found")) : el("span", { class: "badge" }, t("ag.notFound"));
-    const out = el("div");
-    const manual = el("details", {}, el("summary", { class: "small muted" }, t("ag.manual")),
-      el("p", { class: "small muted" }, t("ag.file"), " ", el("code", {}, a.file)), copyBox(a.text),
-      a.command ? el("p", { class: "small muted" }, t("ag.cmd")) : null, a.command ? copyBox(a.command) : null);
-    const act = (action) => safe(async (ev) => {
-      ev.currentTarget.disabled = true;
-      try { await api("POST", `agents/${a.name}/${action}`, {}); toast(t(action === "connect" ? "ag.done" : "ag.removed").replace("{x}", a.label)); route(); }
-      catch (e) { ev.currentTarget.disabled = false; out.replaceChildren(el("div", { class: "hint warn" }, /SETTINGS_UNREADABLE/.test(e.message) ? t("ag.unreadable") : e.message)); manual.open = true; }
-    });
-    return el("div", { class: "prov" + (a.connected ? " on" : "") },
-      el("div", { class: "prov-top" }, el("span", { class: "avatar", style: `background:${AG_LOOK[a.name][0]}` }, AG_LOOK[a.name][1]),
-        el("div", { class: "grow" }, el("b", {}, a.label), el("div", {}, badge))),
-      st.local ? el("div", { class: "row" },
-        a.connected ? el("button", { class: "ghost small", onclick: act("disconnect") }, t("ag.disconnect"))
-          : el("button", { class: "small" + (a.installed ? "" : " ghost"), disabled: !a.auto || undefined, onclick: act("connect") }, t("ag.connect"))) : null,
-      out, manual);
-  };
-  const mgUrl = st.mangaters_url ? st.mangaters_url.replace(/\/+$/, "") + "/api/mcp" : "https://SITUS-MANGATERS/api/mcp";
-  $app().replaceChildren(el("h1", {}, t("nav.agents")), el("p", { class: "muted" }, t("ag.sub")),
-    el("div", {}, st.local ? null : el("div", { class: "hint warn" }, t("ag.serverOnly"))),
-    el("div", { class: "card" }, el("h2", {}, t("ag.how")),
-      el("ol", {}, el("li", {}, t("ag.how1")), el("li", {}, t("ag.how2")), el("li", {}, t("ag.how3"), copyBox(t("ag.example"))), el("li", {}, t("ag.how4")))),
-    el("div", { class: "prov-grid" }, ...st.agents.map(card)),
-    el("div", { class: "section-title" }, el("h2", {}, "📚 " + t("ag.mg"))),
-    el("div", { class: "card" }, el("p", { class: "muted" }, t("ag.mg.d")),
-      st.mangaters_url ? null : el("div", { class: "hint" }, t("ag.mg.nourl")),
-      el("p", { class: "small muted" }, "Claude Code:"),
-      copyBox(`claude mcp add --scope user --transport http mangaters ${mgUrl} --header "Authorization: Bearer KUNCI_API"`),
-      el("p", { class: "small muted" }, t("ag.mg.other")),
-      copyBox(`${mgUrl}\nAuthorization: Bearer KUNCI_API`)));
-}
 
 // ---------------- start ----------------
 api("GET", "info").then((i) => { INFO = i; route(); }).catch((e) => $app().replaceChildren(el("div", { class: "card bad" }, e.message)));

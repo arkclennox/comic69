@@ -9,7 +9,6 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageDraw
 
-from comic69 import agents_connect
 from comic69.mcp_server import Server, handle, page_parts
 
 
@@ -150,44 +149,15 @@ def test_mangaters_not_set_up(server, monkeypatch):
     assert res["isError"] and "Pengaturan" in res["content"][0]["text"]
 
 
-def test_connect_agents(tmp_path, monkeypatch):
-    monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("USERPROFILE", str(tmp_path))
-    monkeypatch.delenv("CODEX_HOME", raising=False)
-    monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
-    monkeypatch.delenv("APPDATA", raising=False)
-    codex = tmp_path / ".codex" / "config.toml"
-    codex.parent.mkdir()
-    codex.write_text('model = "x"\n\n[mcp_servers.comic69]\ncommand = "old"\n[mcp_servers.comic69.env]\nA = "1"\n\n[profiles.p]\nmodel = "y"\n')
-    gem = tmp_path / ".gemini" / "settings.json"
-    gem.parent.mkdir()
-    gem.write_text('{\n  // my theme\n  "theme": "dark",\n}\n')
-    oc = tmp_path / ".config" / "opencode" / "opencode.json"
-    oc.parent.mkdir(parents=True)
-    oc.write_text('{"mcp": {"servers": {"x": {"type": "remote", "url": "https://a"}}}}')
-    d = str(tmp_path / "comics")
-    for a in ("codex", "gemini-cli", "opencode", "cursor"):
-        agents_connect.connect(a, d)
-        assert agents_connect.connected(a, d)
-    if sys.version_info >= (3, 11):
-        import tomllib
+def test_no_agent_config_writer():
+    """Agents add the MCP server from their own side; comic69 never edits their settings."""
+    from comic69.cli import build_parser
 
-        cfg = tomllib.loads(codex.read_text())
-        assert cfg["model"] == "x" and cfg["profiles"]["p"]["model"] == "y"
-        assert cfg["mcp_servers"]["comic69"]["args"][-3:] == ["mcp", "--dir", str(Path(d).resolve())]
-        assert "env" not in cfg["mcp_servers"]["comic69"]
-    assert json.loads(gem.read_text())["theme"] == "dark"
-    assert (gem.parent / "settings.json.comic69.bak").exists()
-    o = json.loads(oc.read_text())
-    assert set(o["mcp"]["servers"]) == {"x", "comic69"}
-    for a in ("codex", "gemini-cli", "opencode", "cursor"):
-        agents_connect.disconnect(a, d)
-        assert not agents_connect.connected(a, d)
-    assert "x" in json.loads(oc.read_text())["mcp"]["servers"]
-    bad = tmp_path / ".cursor" / "mcp.json"
-    bad.write_text("{not json")
-    with pytest.raises(Exception, match="SETTINGS_UNREADABLE"):
-        agents_connect.connect("cursor", d)
+    root = Path(__file__).resolve().parents[1] / "src" / "comic69"
+    assert not (root / "agents_connect.py").exists()
+    assert "#/agents" not in (root / "web" / "static" / "index.html").read_text()
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(["agents"])
 
 
 def test_packaged_script_format_matches_docs():

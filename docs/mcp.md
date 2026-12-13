@@ -16,47 +16,49 @@ There are two servers:
 | **comic69** | on your computer (the agent starts it by itself, nothing to keep open) | translate and make comics, export, publish to Mangaters |
 | **Mangaters** | on your Mangaters site (`<site>/api/mcp`) | manage the site from anywhere: comics, covers, chapters from image links, publish |
 
-## Easiest: one click
+## Add it to your agent
 
-Open the comic69 app, go to **Hubungkan agent / Connect agents**, and click **Connect** on your agent.
-Then close and reopen the agent. Or from a terminal: `comic69 agents --connect codex` (also `claude-code`,
-`gemini-cli`, `opencode`, `claude-desktop`, `cursor`).
+You add comic69 from your agent's own MCP settings, the same way as any other MCP server. comic69 does
+not touch your agent's settings. The server is started with this command:
 
-## By hand
+```
+uvx --from git+https://github.com/arkclennox/comic69 comic69 mcp
+```
 
-Use the Python that has comic69 installed. With the start-mac / start-windows launchers that is
-`~/comic69/.app/bin/python` (Windows: `%USERPROFILE%\comic69\.app\Scripts\python.exe`). The comic69 app's
-Connect agents page shows these snippets with the right paths filled in.
+[`uvx`](https://docs.astral.sh/uv/) downloads comic69 the first time and keeps it up to date, so nothing
+else has to be installed. If comic69 is already installed (`pip install`, or the start-mac / start-windows
+launchers), use the command `comic69 mcp` instead. With the launchers that is
+`~/comic69/.app/bin/comic69 mcp` (Windows: `%USERPROFILE%\comic69\.app\Scripts\comic69.exe mcp`).
 
-**Claude Code**
+The standard entry, for any agent that uses `mcpServers` JSON (Claude Desktop, Cursor, Gemini CLI, Windsurf...):
+
+```json
+{
+  "mcpServers": {
+    "comic69": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/arkclennox/comic69", "comic69", "mcp"]
+    }
+  }
+}
+```
+
+Agents with their own command or format:
 
 ```bash
-claude mcp add --scope user comic69 -- ~/comic69/.app/bin/python -m comic69 mcp
+claude mcp add --scope user comic69 -- uvx --from git+https://github.com/arkclennox/comic69 comic69 mcp
+codex mcp add comic69 -- uvx --from git+https://github.com/arkclennox/comic69 comic69 mcp
 ```
 
-**Codex** (`~/.codex/config.toml`)
-
-```toml
-[mcp_servers.comic69]
-command = "/Users/YOU/comic69/.app/bin/python"
-args = ["-m", "comic69", "mcp"]
-startup_timeout_sec = 60
-tool_timeout_sec = 300
-```
-
-**Gemini CLI** (`~/.gemini/settings.json`), **Claude Desktop** (`claude_desktop_config.json`), **Cursor** (`~/.cursor/mcp.json`)
+OpenCode (`opencode.json`):
 
 ```json
-{ "mcpServers": { "comic69": { "command": "/Users/YOU/comic69/.app/bin/python", "args": ["-m", "comic69", "mcp"] } } }
+{ "mcp": { "comic69": { "type": "local", "command": ["uvx", "--from", "git+https://github.com/arkclennox/comic69", "comic69", "mcp"] } } }
 ```
 
-**OpenCode** (`~/.config/opencode/opencode.json`)
-
-```json
-{ "mcp": { "comic69": { "type": "local", "command": ["/Users/YOU/comic69/.app/bin/python", "-m", "comic69", "mcp"], "enabled": true } } }
-```
-
-`--dir <folder>` picks another comics folder (default `~/comic69`, the one the app uses).
+Long jobs (fetching a whole chapter) can take a few minutes: in Codex, set `tool_timeout_sec = 300` under
+`[mcp_servers.comic69]`. `--dir <folder>` picks another comics folder (default `~/comic69`, the one the
+app uses, so comics show up in both).
 
 ### Mangaters (remote)
 

@@ -151,8 +151,14 @@ Agent Skills format; copy them into your agent's skills folder (e.g. `.claude/sk
 let the agent read them.
 
 **MCP:** comic69 is also an MCP server, so you can use it from your agent's own chat (Claude Code,
-Codex, Gemini CLI, OpenCode, Claude Desktop, Cursor). The agent is the AI: no API key needed. In the app,
-open **Connect agents** and click Connect, or run `comic69 agents --connect <agent>`. See [docs/mcp.md](docs/mcp.md).
+Codex, Gemini CLI, OpenCode, Claude Desktop, Cursor). The agent is the AI: no API key needed. Add it in your
+agent's MCP settings like any other server:
+
+```json
+{ "mcpServers": { "comic69": { "command": "uvx", "args": ["--from", "git+https://github.com/arkclennox/comic69", "comic69", "mcp"] } } }
+```
+
+Per-agent commands and the tool list are in [docs/mcp.md](docs/mcp.md).
 
 ## Status
 

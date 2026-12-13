@@ -238,8 +238,3 @@ a.tile { color: var(--text); }
 
 .btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .btn-row > * { flex: 0 0 auto; }
-/* connect agents */
-.copybox { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0 10px; }
-.copybox pre { flex: 1; margin: 0; padding: 10px 12px; background: var(--panel2); border-radius: var(--r-sm); font-size: .78rem; white-space: pre-wrap; word-break: break-all; max-height: 220px; overflow: auto; }
-.prov details summary { cursor: pointer; }
-.prov code { font-size: .78rem; word-break: break-all; }

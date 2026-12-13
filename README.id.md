@@ -68,14 +68,19 @@ menerjemahkan teksnya memakai langganan yang sudah kamu punya. comic69 tidak mem
 butuh kunci API. comic69 mengerjakan sisanya: mengambil gambar dari link, menghapus teks lama di balon,
 menulis terjemahan, menyusun, mengekspor, dan menerbitkan ke Mangaters.
 
-1. Buka aplikasi comic69, pilih **Hubungkan agent**, lalu klik **Hubungkan** pada agent yang kamu pakai.
-2. Tutup agent itu lalu buka lagi.
-3. Minta lewat chat, misalnya: *"Pakai comic69: terjemahkan komik di link ini ke bahasa Indonesia, lalu
-   tunjukkan halaman 1. https://..."*
+Tambahkan comic69 di pengaturan MCP agent-mu, sama seperti server MCP lainnya:
+
+```json
+{ "mcpServers": { "comic69": { "command": "uvx", "args": ["--from", "git+https://github.com/arkclennox/comic69", "comic69", "mcp"] } } }
+```
+
+Untuk Claude Code: `claude mcp add --scope user comic69 -- uvx --from git+https://github.com/arkclennox/comic69 comic69 mcp`.
+Lalu minta lewat chat, misalnya: *"Pakai comic69: terjemahkan komik di link ini ke bahasa Indonesia, lalu
+tunjukkan halaman 1. https://..."*
 
 Situs Mangaters juga punya server MCP sendiri di `https://<situsmu>/api/mcp` (header
 `Authorization: Bearer <AGENT_API_KEY>`), jadi agent bisa mengelola situs dari komputer mana pun.
-Contoh pengaturan untuk tiap agent ada di [docs/mcp.md](docs/mcp.md) dan di halaman Hubungkan agent.
+Contoh pengaturan untuk tiap agent ada di [docs/mcp.md](docs/mcp.md).
 
 ## Pasang (lewat terminal)
 

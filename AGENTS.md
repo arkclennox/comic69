@@ -20,8 +20,9 @@ Detailed, step-by-step instructions live in [`skills/`](skills/) in the Agent Sk
 - Install: `pip install "git+https://github.com/arkclennox/comic69"` (or `pip install -e .` in this repo). Check with `comic69 --version`.
 - Run commands inside the comic folder (the one with `comic.yaml`), or pass `-C <folder>`.
 - **MCP:** `comic69 mcp` is an MCP server with AI-free tools (the agent reads and translates; comic69 does
-  images, lettering, export and publishing). Connect it with `comic69 agents --connect <agent>` or the app's
-  Connect agents page. See [docs/mcp.md](docs/mcp.md).
+  images, lettering, export and publishing). Add it like any MCP server: command
+  `uvx`, args `["--from", "git+https://github.com/arkclennox/comic69", "comic69", "mcp"]` (or `comic69 mcp` if
+  installed). See [docs/mcp.md](docs/mcp.md).
 - People who prefer clicking can use the web app (`comic69 ui`, or the start-* files); it works on
   the same folders, so you and they can take turns on one comic.
 - `comic69 status` shows where a comic stands. `comic69 providers` lists providers and targets.

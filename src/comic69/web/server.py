@@ -570,18 +570,6 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
                             return {"job": run_job(f"Install {name}", lambda log: connect.install(name, log)).id}
                         return {"command": connect.open_login(name)}
                     raise Comic69Error("Not found")
-                case ["agents"] if m == "GET":
-                    from .. import agents_connect
-                    out = agents_connect.status(str(ws.root))
-                    out["local"] = local_only
-                    out["mangaters_url"] = os.environ.get("MANGATERS_URL", "")
-                    return out
-                case ["agents", name, action] if m == "POST" and action in ("connect", "disconnect"):
-                    from .. import agents_connect
-                    if not local_only:
-                        raise Comic69Error("Connecting agents only works when comic69 runs on your own computer.")
-                    fn = agents_connect.connect if action == "connect" else agents_connect.disconnect
-                    return {"ok": True, "where": fn(name, str(ws.root))}
                 case ["restart"] if m == "POST":
                     threading.Timer(0.5, restart_self).start()
                     return {"ok": True}
