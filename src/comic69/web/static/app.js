@@ -4,6 +4,7 @@
 // ---------------- i18n ----------------
 const T = {
   id: {
+    "cx.outdated": "OpenCode di komputer ini versi lama dan perlu diganti ke versi baru. Klik Pasang otomatis, data OpenCode-mu tetap aman.",
     "fl.read": "Sudah dibaca {a} dari {b} bagian",
     "err.install": "{tool} gagal dipasang. Biasanya karena internet atau server {tool} sedang bermasalah. Tunggu sebentar lalu tekan Pasang lagi. Detail ada di bawah.",
     "err.ailogin": "Alat AI-nya belum masuk (login). Buka Hubungkan AI, pilih alatnya, lalu tekan Masuk.",
@@ -146,6 +147,7 @@ const T = {
     "act.translate_images": "Menerjemahkan halaman", "act.publish": "Menerbitkan",
   },
   en: {
+    "cx.outdated": "The OpenCode on this computer is an old version and needs replacing. Click Install automatically; your OpenCode data stays safe.",
     "fl.read": "Read {a} of {b} parts",
     "err.install": "{tool} could not be installed, usually because of the internet or {tool}'s server. Wait a moment and press Install again. Details below.",
     "err.ailogin": "The AI tool is not signed in. Open Connect AI, pick the tool and press Sign in.",
@@ -1135,6 +1137,7 @@ async function viewConnect(n) {
       x.installed ? el("p", { class: "ok" }, "✓ " + t("cx.installed"), el("span", { class: "muted small" }, "  " + (x.path || "")))
         : el("div", {},
           el("p", { class: "muted" }, t("cx.install.d")),
+          x.outdated ? el("div", { class: "hint warn" }, t("cx.outdated")) : null,
           !st.npm && (n === "codex" || n === "gemini-cli") ? el("div", { class: "hint warn" }, t("cx.needNode"), " ", el("a", { href: "https://nodejs.org", target: "_blank", rel: "noopener" }, "nodejs.org ↗")) : null,
           el("div", { class: "row" },
             el("button", { onclick: safe(async (ev) => {

@@ -31,7 +31,7 @@ INSTALL = {
     "gemini-cli": {"npm": "@google/gemini-cli", "url": "https://geminicli.com"},
 }
 # The command that signs the user in (opened in a Terminal window so they can follow the prompts).
-LOGIN = {"claude-code": ["auth", "login"], "codex": ["login"], "gemini-cli": [], "opencode": ["providers", "login"]}
+LOGIN = {"claude-code": ["auth", "login"], "codex": ["login"], "gemini-cli": [], "opencode": ["auth", "login"]}
 # Model hints when the tool can't list its models.
 SUGGEST = {
     "claude-code": ["sonnet", "opus", "haiku", "fable"],
@@ -87,13 +87,25 @@ def status() -> dict:
     out = {}
     for name, cls in AGENT.items():
         exe = cls.binary()
-        out[name] = {"installed": bool(exe), "path": exe, "signed_in": signed_in(name, exe) if exe else False,
+        old = name == "opencode" and bool(exe) and opencode_major(exe) == 1
+        if old:
+            exe = None  # OpenCode 1.x: show the Install step again, which puts OpenCode 2 in its place
+        out[name] = {"installed": bool(exe), "outdated": old, "path": exe, "signed_in": signed_in(name, exe) if exe else False,
                      "model": os.environ.get(MODEL_ENV[name], ""), "install_url": INSTALL[name]["url"]}
     for name, k in KEY_ENV.items():
         out[name] = {"key": bool(os.environ.get(k)), "model": os.environ.get(MODEL_ENV[name], "")}
     out["custom"] = {"url": os.environ.get("COMIC69_CUSTOM_BASE_URL", ""), "model": os.environ.get("COMIC69_CUSTOM_MODEL", "")}
     out["npm"] = bool(shutil.which("npm") or _npm_path())
     return out
+
+
+def opencode_major(exe: str) -> int | None:
+    try:
+        r = subprocess.run([exe, "--version"], capture_output=True, text=True, timeout=20, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    m = re.search(r"(\d+)\.\d+", r.stdout + r.stderr)
+    return int(m.group(1)) if m else None
 
 
 def _npm_path() -> str | None:
@@ -125,10 +137,12 @@ def install_opencode_direct(log) -> Path:
     import io
     import tarfile
 
-    meta = http("GET", "https://registry.npmjs.org/opencode-ai/latest", timeout=60).json()
-    pkg = f"opencode-{_opencode_target()}"
+    # OpenCode 2 lives in @opencode/cli. Never install the old 1.x "opencode-ai" package: it can't open
+    # the data folder once OpenCode 2 has used it ("Database is not empty and has no session table").
+    meta = http("GET", "https://registry.npmjs.org/@opencode%2fcli/latest", timeout=60).json()
+    pkg = f"@opencode/cli-{_opencode_target()}"
     version = (meta.get("optionalDependencies") or {}).get(pkg) or meta["version"]
-    info = http("GET", f"https://registry.npmjs.org/{pkg}/{version}", timeout=60).json()
+    info = http("GET", f"https://registry.npmjs.org/{pkg.replace('/', '%2f')}/{version}", timeout=60).json()
     log(f"Downloading OpenCode {version} ({pkg})...")
     data = http("GET", info["dist"]["tarball"], timeout=900).content
     exe = "opencode.exe" if WINDOWS else "opencode"
