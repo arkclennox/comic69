@@ -163,3 +163,78 @@ def test_no_agent_config_writer():
 def test_packaged_script_format_matches_docs():
     root = Path(__file__).resolve().parents[1]
     assert (root / "docs" / "script-format.md").read_text() == (root / "src" / "comic69" / "assets" / "script-format.md").read_text()
+
+
+class _FakeStore:
+    """The four-call object store the Cloudflare Worker answers from R2."""
+
+    def __init__(self):
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        from urllib.parse import unquote
+        import threading
+
+        objs = self.objs = {}
+
+        class H(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def _send(self, code, body=b""):
+                self.send_response(code)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_GET(self):
+                if self.path == "/list":
+                    return self._send(200, json.dumps([{"key": k, "size": len(v)} for k, v in objs.items()]).encode())
+                k = unquote(self.path[3:])
+                return self._send(200, objs[k]) if k in objs else self._send(404)
+
+            def do_PUT(self):
+                objs[unquote(self.path[3:])] = self.rfile.read(int(self.headers["Content-Length"]))
+                self._send(200)
+
+            def do_DELETE(self):
+                objs.pop(unquote(self.path[3:]), None)
+                self._send(200)
+
+        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        self.url = f"http://127.0.0.1:{self.httpd.server_port}"
+
+
+def test_cloud_storage_survives_a_restart(tmp_path, monkeypatch):
+    """In a container the disk is wiped on sleep: comics live in the store and come back on demand."""
+    import base64
+    import io
+
+    from comic69.cloudstore import CloudStore
+
+    monkeypatch.setenv("COMIC69_NO_DETECTOR", "1")
+    monkeypatch.setenv("COMIC69_MCP_TOKEN", "t" * 20)
+    store = _FakeStore()
+    s1 = Server(str(tmp_path / "a"), remote=True)
+    s1.store = CloudStore(s1.ws.root, store.url)
+    s1.store.start()
+    slug = _json(_call(s1, "create_comic", title="Awan"))["comic"]
+    _balloon_page(tmp_path / "p.png")
+    buf = io.BytesIO((tmp_path / "p.png").read_bytes())
+    up = [{"name": "001.png", "data": base64.b64encode(buf.getvalue()).decode()}]
+    assert _json(_call(s1, "add_pages", comic=slug, chapter=1, uploads=up))["pages"] == 1
+    s1.here.public = "https://site.example/api/comic69"
+    out = _json(_call(s1, "export", comic=slug, chapter=1, **{"as": "zip"}))
+    assert out["download"].startswith("https://site.example/api/comic69/file/" + slug + "/") and "?sig=" in out["download"]
+    s1.store.flush()
+    assert any(k.endswith(".png") for k in store.objs) and f"{slug}/comic.yaml" in store.objs
+
+    # a fresh container: empty disk, same store
+    s2 = Server(str(tmp_path / "b"), remote=True)
+    s2.store = CloudStore(s2.ws.root, store.url)
+    s2.store.start()
+    assert [c["slug"] for c in _json(_call(s2, "list_comics"))["comics"]] == [slug]
+    assert not list((tmp_path / "b").rglob("*.png"))  # images wait until the comic is used
+    res = _call(s2, "read_page", comic=slug, chapter=1, page=1)
+    assert not res.get("isError") and any(c["type"] == "image" for c in res["content"])
+    assert list((tmp_path / "b").rglob("*.png"))
+    assert _call(s2, "add_pages", comic=slug, chapter=1, files=["/x"])["isError"]

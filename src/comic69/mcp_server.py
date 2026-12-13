@@ -91,6 +91,9 @@ TOOLS: list[dict] = [
          "comic": COMIC, "chapter": CHAPTER,
          "files": {"type": "array", "items": {"type": "string"}, "description": "Absolute paths, in reading order."},
          "links": {"type": "array", "items": {"type": "string"}, "description": "http(s) links."},
+         "uploads": {"type": "array", "description": "The images themselves, for pages you have but comic69 cannot reach (when comic69 runs on a server).",
+                     "items": {"type": "object", "properties": {"name": _s("File name with extension, e.g. 001.jpg or chapter.zip."),
+                                                                "data": _s("The file as base64.")}, "required": ["name", "data"]}},
          "title": _s("Chapter title (optional)."), "language": _s("Language of the text in these pages, if not the comic's."),
          "replace": {"type": "boolean", "description": "Remove the chapter's pages first (default false: append)."}}, ["comic", "chapter"])},
     {"name": "get_chapter", "description": "One chapter: its pages (with how many parts each has), or for a comic written in comic69 its full script with balloon ids; translations and finished files.",
@@ -230,6 +233,8 @@ class Server:
         self.ws = Workspace(Path(directory or os.environ.get("COMIC69_HOME") or Path.home() / "comic69"))
         self.remote = remote  # reached over HTTP from another machine: no local file paths
         self.lock = threading.Lock()
+        self.store = None  # CloudStore when the comics folder lives in cloud storage
+        self.here = threading.local()  # per request: public address of this server, for download links
 
     # -- helpers --
     def project(self, a):
@@ -295,7 +300,25 @@ class Server:
     # -- dispatch --
     def call(self, name: str, a: dict):
         self.ws.load_env()  # pick up settings the person saved in the app since we started
-        return getattr(self, "t_" + name)(a or {})
+        a = a or {}
+        if self.store and a.get("comic"):
+            self.store.ensure(str(a["comic"]))
+        return getattr(self, "t_" + name)(a)
+
+    def download_link(self, path: Path) -> str | None:
+        """A link the agent can open to get a file, when comic69 runs in the cloud."""
+        base = getattr(self.here, "public", "")
+        token = os.environ.get("COMIC69_MCP_TOKEN", "")
+        if not (self.store and base and token):
+            return None
+        import hashlib
+        import hmac
+        from urllib.parse import quote
+
+        self.store.flush()
+        key = Path(path).resolve().relative_to(self.ws.root.resolve()).as_posix()
+        sig = hmac.new(token.encode(), key.encode(), hashlib.sha256).hexdigest()[:32]
+        return f"{base.rstrip('/')}/file/{quote(key)}?sig={sig}"
 
     # -- comics --
     def t_list_comics(self, a):
@@ -344,7 +367,7 @@ class Server:
         from .web.server import add_pages, run_job, unzip_images
 
         if self.remote and a.get("files"):
-            raise Comic69Error("This comic69 runs on a server: give links instead of file paths")
+            raise Comic69Error("This comic69 runs on a server: give links, or the images themselves in `uploads`, instead of file paths")
         ch = self.chapter(a, create=True, kind="images")
         ch.data["kind"] = "images"
         for k in ("language", "title"):
@@ -363,6 +386,20 @@ class Server:
                 files.append((p.name, p.read_bytes()))
             else:
                 raise Comic69Error(f"Not an image, folder or zip: {p}")
+        for u in a.get("uploads") or []:
+            import base64
+
+            name = str(u.get("name") or f"page{len(files) + 1:03d}.png")
+            try:
+                data = base64.b64decode(str(u.get("data") or "").split(",")[-1], validate=False)
+            except ValueError:
+                raise Comic69Error(f"uploads: {name} is not base64") from None
+            if Path(name).suffix.lower() in (".zip", ".cbz"):
+                files += unzip_images(data)
+            elif Path(name).suffix.lower() in IMAGE_EXTS:
+                files.append((Path(name).name, data))
+            else:
+                raise Comic69Error(f"uploads: {name} is not an image or zip")
         if files:
             add_pages(ch, files)
         else:
@@ -619,7 +656,8 @@ class Server:
         if kind not in ("cbz", "pdf", "zip"):
             raise Comic69Error("`as` must be cbz, pdf or zip")
         path, _ = build_download(ch, a.get("lang") or ch.language, kind)
-        return {"file": str(path)}
+        link = self.download_link(path)
+        return {"file": str(path), "download": link} if link else {"file": str(path)}
 
     def t_publish(self, a):
         from .web.server import job_action
@@ -771,6 +809,11 @@ def serve_http(directory: str | None = None, host: str = "127.0.0.1", port: int 
     if not local and len(token) < 16:
         raise Comic69Error("Set COMIC69_MCP_TOKEN (16+ characters) before serving to other machines")
     server = Server(directory, remote=not local)
+    from .cloudstore import from_env
+
+    server.store = from_env(server.ws.root)
+    if server.store:
+        server.store.start()
 
     class H(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -813,6 +856,7 @@ def serve_http(directory: str | None = None, host: str = "127.0.0.1", port: int 
             except json.JSONDecodeError:
                 return self.reply(400, b'{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}')
             msgs = msg if isinstance(msg, list) else [msg]
+            server.here.public = self.headers.get("X-Comic69-Public", "")
             res = [r for m in msgs if isinstance(m, dict) for r in [handle(server, m)] if r is not None]
             if not res:
                 return self.reply(202)
