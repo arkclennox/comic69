@@ -46,7 +46,7 @@ def _launch(p, log, headless=True):
 
 
 def render_images(url: str, log=print, min_w: int = 300, min_h: int = 300, max_pages: int = 400,
-                  timeout: float = 120) -> list[tuple[str, bytes]]:
+                  timeout: float = 120, meta: dict | None = None) -> list[tuple[str, bytes]]:
     """(url, bytes) of the large pictures a page shows once scrolled to the end, in reading order."""
     from .autoinstall import ensure
 
@@ -54,15 +54,15 @@ def render_images(url: str, log=print, min_w: int = 300, min_h: int = 300, max_p
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as p:
-        out, challenged = _read(p, url, log, min_w, min_h, max_pages, timeout, headless=True)
+        out, challenged = _read(p, url, log, min_w, min_h, max_pages, timeout, headless=True, meta=meta)
         if not out and challenged:
             # anti-bot check pages ("Just a moment...") often pass in a normal, visible window
             log("  the site showed a security check; opening a browser window for a moment (you may need to tick a box)")
-            out, _ = _read(p, url, log, min_w, min_h, max_pages, timeout, headless=False)
+            out, _ = _read(p, url, log, min_w, min_h, max_pages, timeout, headless=False, meta=meta)
         return out
 
 
-def _read(p, url, log, min_w, min_h, max_pages, timeout, headless):
+def _read(p, url, log, min_w, min_h, max_pages, timeout, headless, meta=None):
     seen: dict[str, object] = {}
     browser = _launch(p, log, headless)
     try:

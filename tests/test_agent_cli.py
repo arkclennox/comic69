@@ -15,7 +15,13 @@ import json, os, sys
 args = sys.argv[1:]
 stdin = "" if sys.stdin.isatty() else sys.stdin.read()
 ans = json.dumps({{"args": args, "stdin": stdin, "files": sorted(os.listdir("."))}})
-if args[:1] == ["exec"]:
+if "--input-format" in args:  # Claude Code, lean mode: one stream-json message in, result line out
+    msg = json.loads(stdin)["message"]["content"]
+    ans = json.dumps({{"args": args, "stdin": " ".join(c.get("text", "") for c in msg),
+                       "images": sum(c["type"] == "image" for c in msg), "files": sorted(os.listdir("."))}})
+    print(json.dumps({{"type": "system", "subtype": "init"}}))
+    print(json.dumps({{"type": "result", "is_error": False, "result": ans, "usage": {{"input_tokens": 1500, "output_tokens": 40}}}}))
+elif args[:1] == ["exec"]:
     open(args[args.index("-o") + 1], "w").write(ans)
     print("noise from the tool")
 else:
@@ -36,6 +42,11 @@ def test_each_tool_gets_prompt_and_images(tmp_path, monkeypatch):
     for name, prefix in (("claude-code", "CLAUDE_CODE"), ("codex", "CODEX"), ("gemini-cli", "GEMINI_CLI"), ("opencode", "OPENCODE")):
         monkeypatch.setenv(f"COMIC69_{prefix}_BIN", fake_bin(tmp_path, name))
         out = json.loads(llm_provider(name).complete("Translate this", system="Be brief", images=[str(img)]))
+        if name == "claude-code":  # images go in with the message; no tools, own system prompt
+            a = out["args"]
+            assert out["images"] == 1 and a[a.index("--tools") + 1] == "" and "--strict-mcp-config" in a
+            assert a[a.index("--system-prompt") + 1] == "Be brief" and "Translate this" in out["stdin"]
+            continue
         assert "image1.png" in out["files"], name
         if name == "opencode":
             assert "prompt.md" in out["files"] and "-f" in out["args"]
@@ -46,8 +57,6 @@ def test_each_tool_gets_prompt_and_images(tmp_path, monkeypatch):
             assert out["args"][out["args"].index("-s") + 1] == "read-only" and "-i" in out["args"]
         if name == "gemini-cli":
             assert "plan" in out["args"] and "@image1.png" in out["args"]
-        if name == "claude-code":
-            assert "Bash" in out["args"] and "image1.png" in out["stdin"]
 
 
 def test_auto_picks_installed_tool(tmp_path, monkeypatch):
@@ -95,3 +104,18 @@ def test_install_errors_name_the_tool(monkeypatch):
     with pytest.raises(Comic69Error) as e:
         connect.install("opencode", log=lambda m: None)
     assert str(e.value).startswith("INSTALL_FAILED: OpenCode could not be installed. Failed to fetch version information")
+
+
+def test_auto_skips_a_tool_that_is_signed_out(tmp_path, monkeypatch):
+    from comic69.providers import forget_tool_choice
+
+    claude = tmp_path / "claude"
+    claude.write_text('#!/bin/sh\nif [ "$1" = auth ]; then echo \'{"loggedIn": false}\'; fi\n')
+    claude.chmod(0o755)
+    monkeypatch.setenv("COMIC69_CLAUDE_CODE_BIN", str(claude))
+    monkeypatch.setenv("COMIC69_GEMINI_CLI_BIN", fake_bin(tmp_path, "gemini"))
+    monkeypatch.setenv("HOME", str(tmp_path))
+    (tmp_path / ".gemini").mkdir()
+    (tmp_path / ".gemini" / "oauth_creds.json").write_text("{}")
+    forget_tool_choice()
+    assert auto_llm() == "gemini-cli"  # Claude Code is installed but not signed in

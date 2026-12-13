@@ -23,6 +23,27 @@ class ImageProvider(ABC):
         """Return one image for the prompt. refs are reference pictures (characters, style)."""
 
 
+import threading
+
+# What the AI cost in one job: calls made and tokens in/out when the provider reports them.
+USAGE = {"calls": 0, "input": 0, "output": 0}
+_ULOCK = threading.Lock()
+
+
+def record_usage(inp: int = 0, out: int = 0) -> None:
+    with _ULOCK:
+        USAGE["calls"] += 1
+        USAGE["input"] += int(inp or 0)
+        USAGE["output"] += int(out or 0)
+
+
+def reset_usage() -> dict:
+    with _ULOCK:
+        old = dict(USAGE)
+        USAGE.update(calls=0, input=0, output=0)
+    return old
+
+
 class LLMProvider(ABC):
     name = "base"
 

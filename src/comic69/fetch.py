@@ -125,7 +125,7 @@ def _name(url: str, i: int) -> str:
     return f"{i:03d}-{stem}"[:80]
 
 
-def _with_browser(url: str, start: int, log, public_only: bool) -> list[tuple[str, bytes]]:
+def _with_browser(url: str, start: int, log, public_only: bool, meta: dict | None = None) -> list[tuple[str, bytes]]:
     """Fallback for sites that build the page with JavaScript: read it in a hidden browser."""
     no = Comic69Error("NO_IMAGES: no comic pages found on that web page. The site may load them with "
                       "JavaScript or block downloads.")
@@ -135,7 +135,7 @@ def _with_browser(url: str, start: int, log, public_only: bool) -> list[tuple[st
     from .browser import render_images
 
     try:
-        found = render_images(url, log, MIN_W, MIN_H, MAX_PAGES)
+        found = render_images(url, log, MIN_W, MIN_H, MAX_PAGES, meta=meta)
     except Comic69Error as e:
         log(f"  hidden browser not available: {e}")
         raise no
@@ -147,8 +147,18 @@ def _with_browser(url: str, start: int, log, public_only: bool) -> list[tuple[st
     return [(_name(u, start + i + 1), d) for i, (u, d) in enumerate(found)]
 
 
-def fetch_pages(links: str | list[str], log=print, public_only: bool = False) -> list[tuple[str, bytes]]:
-    """Every page found behind the links, in order, as (file name, bytes)."""
+def page_title(raw: str) -> str:
+    """'Chapter 12 - My Comic | SomeSite' -> 'Chapter 12 - My Comic' (drops the site name)."""
+    import html
+
+    t = re.sub(r"\s+", " ", html.unescape(raw or "")).strip()
+    parts = re.split(r"\s[|–—]\s", t)
+    return (parts[0] if len(parts) > 1 and len(parts[0]) >= 4 else t)[:90]
+
+
+def fetch_pages(links: str | list[str], log=print, public_only: bool = False, meta: dict | None = None) -> list[tuple[str, bytes]]:
+    """Every page found behind the links, in order, as (file name, bytes). meta gets the first web page's title."""
+    meta = {} if meta is None else meta
     from .web.server import unzip_images
 
     urls = split_links(links) if isinstance(links, str) else links
@@ -164,7 +174,7 @@ def fetch_pages(links: str | list[str], log=print, public_only: bool = False) ->
             if not str(e).startswith("BLOCKED") or public_only:
                 raise
             log("  the site refused a plain download; trying a hidden browser")
-            pages += _with_browser(url, len(pages), log, public_only)
+            pages += _with_browser(url, len(pages), log, public_only, meta)
             continue
         data, ctype = r.content, r.headers.get("Content-Type", "").lower()
         if data[:2] == b"PK":
@@ -174,6 +184,9 @@ def fetch_pages(links: str | list[str], log=print, public_only: bool = False) ->
         elif _is_image(data):
             pages.append((_name(url, len(pages) + 1), data))
         elif "html" in ctype or data.lstrip()[:1] == b"<":
+            m = re.search(r"<title[^>]*>(.*?)</title>", r.text, re.S | re.I)
+            if m and not meta.get("title"):
+                meta["title"] = page_title(m.group(1))
             cands = images_in_page(r.text, r.url)[: MAX_PAGES * 2]
             log(f"  web page: {len(cands)} pictures, downloading...")
 
@@ -193,7 +206,7 @@ def fetch_pages(links: str | list[str], log=print, public_only: bool = False) ->
                     kept += 1
             log(f"  kept {kept} comic pages (skipped small pictures such as icons)")
             if not kept:
-                pages += _with_browser(url, len(pages), log, public_only)
+                pages += _with_browser(url, len(pages), log, public_only, meta)
         else:
             raise Comic69Error(f"NOT_COMIC: {url} is not an image, a ZIP/CBZ, or a web page with images.")
         if len(pages) > MAX_PAGES:

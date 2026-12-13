@@ -59,9 +59,44 @@ def auto_llm() -> str | None:
         return found
     if os.environ.get("COMIC69_CUSTOM_BASE_URL") and os.environ.get("COMIC69_CUSTOM_MODEL"):
         return "custom"
-    from .agent_cli import AGENTS  # AI tools already installed on this computer
+    return _usable_tool()
 
-    return next((a.name for a in AGENTS if a.binary()), None)
+
+_TOOL_CACHE: dict = {}
+
+
+def _usable_tool() -> str | None:
+    """The first AI tool on this computer that is installed and not known to be signed out.
+    Checked at most once a minute: this runs before every AI call."""
+    import time
+
+    from .agent_cli import AGENTS  # AI tools already installed on this computer
+    from .connect import opencode_major, signed_in
+
+    key = tuple(a.binary() for a in AGENTS)
+    hit = _TOOL_CACHE.get(key)
+    if hit and time.time() - hit[1] < 60:
+        return hit[0]
+
+    ready, maybe, any_tool = None, None, None
+    for a in AGENTS:
+        exe = a.binary()
+        if not exe or (a.name == "opencode" and opencode_major(exe) == 1):
+            continue
+        any_tool = any_tool or a.name
+        state = signed_in(a.name, exe)
+        if state is True:
+            ready = a.name
+            break
+        if state is None and maybe is None:
+            maybe = a.name
+    pick = ready or maybe or any_tool  # last resort: its own error then says what to do
+    _TOOL_CACHE[key] = (pick, time.time())
+    return pick
+
+
+def forget_tool_choice() -> None:
+    _TOOL_CACHE.clear()
 
 
 def image_provider(name: str | None = None) -> ImageProvider:
@@ -91,3 +126,26 @@ def llm_provider(name: str | None = None) -> LLMProvider:
 def available() -> dict[str, list[str]]:
     _load_builtin()
     return {"image": sorted(_IMAGE), "llm": sorted(_LLM)}
+
+
+def ready() -> dict[str, list[str]]:
+    """Providers that can work right now (key set, server set, tool installed), for pick lists in the app."""
+    from .agent_cli import AGENTS
+    from .connect import opencode_major
+
+    image = [n for n, k in IMAGE_KEYS if os.environ.get(k)]
+    if os.environ.get("COMIC69_A1111_URL"):
+        image.append("a1111")
+    if os.environ.get("COMIC69_IMAGE_CMD"):
+        image.append("command")
+    image.append("placeholder")
+    llm = [n for n, k in LLM_KEYS if os.environ.get(k)]
+    if os.environ.get("COMIC69_CUSTOM_BASE_URL") and os.environ.get("COMIC69_CUSTOM_MODEL"):
+        llm.append("custom")
+    for a in AGENTS:
+        exe = a.binary()
+        if exe and not (a.name == "opencode" and opencode_major(exe) == 1):
+            llm.append(a.name)
+    if os.environ.get("COMIC69_LLM_CMD"):
+        llm.append("command")
+    return {"image": image, "llm": llm}

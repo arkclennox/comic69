@@ -7,7 +7,7 @@ import subprocess
 
 from ..util import Comic69Error, b64_image, env, http
 from . import register_llm
-from .base import LLMProvider
+from .base import LLMProvider, record_usage
 
 
 class OpenAIChat(LLMProvider):
@@ -36,7 +36,13 @@ class OpenAIChat(LLMProvider):
             headers={"Authorization": f"Bearer {key}"},
             json={"model": model, "messages": messages},
         )
-        return r.json()["choices"][0]["message"]["content"] or ""
+        return _openai_answer(r.json())
+
+
+def _openai_answer(j: dict) -> str:
+    u = j.get("usage") or {}
+    record_usage(u.get("prompt_tokens"), u.get("completion_tokens"))
+    return j["choices"][0]["message"]["content"] or ""
 
 
 class Custom(OpenAIChat):
@@ -61,7 +67,7 @@ class Custom(OpenAIChat):
         ]
         r = http("POST", f"{base}/chat/completions", headers={"Authorization": f"Bearer {key}"},
                  json={"model": model, "messages": messages})
-        return r.json()["choices"][0]["message"]["content"] or ""
+        return _openai_answer(r.json())
 
 
 class Anthropic(LLMProvider):
@@ -87,7 +93,10 @@ class Anthropic(LLMProvider):
             headers={"x-api-key": key, "anthropic-version": "2023-06-01"},
             json=body,
         )
-        return "".join(b.get("text", "") for b in r.json().get("content", []) if b.get("type") == "text")
+        j = r.json()
+        u = j.get("usage") or {}
+        record_usage((u.get("input_tokens") or 0) + (u.get("cache_read_input_tokens") or 0) + (u.get("cache_creation_input_tokens") or 0), u.get("output_tokens"))
+        return "".join(b.get("text", "") for b in j.get("content", []) if b.get("type") == "text")
 
 
 class Gemini(LLMProvider):
@@ -107,8 +116,10 @@ class Gemini(LLMProvider):
         if system:
             body["systemInstruction"] = {"parts": [{"text": system}]}
         r = http("POST", f"{base}/models/{model}:generateContent", headers={"x-goog-api-key": key}, json=body)
-        out = []
-        for cand in r.json().get("candidates", []):
+        out, j = [], r.json()
+        u = j.get("usageMetadata") or {}
+        record_usage(u.get("promptTokenCount"), u.get("candidatesTokenCount"))
+        for cand in j.get("candidates", []):
             for part in cand.get("content", {}).get("parts", []):
                 if "text" in part and not part.get("thought"):
                     out.append(part["text"])

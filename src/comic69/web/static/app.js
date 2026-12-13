@@ -4,6 +4,7 @@
 // ---------------- i18n ----------------
 const T = {
   id: {
+    "art.onlyGrey": "Belum ada AI gambar yang terhubung, jadi \"Buat dengan AI\" hanya membuat kotak abu-abu contoh untuk uji tata letak. Isi kunci AI gambar di Pengaturan, atau unggah gambar sendiri.",
     "cx.outdated": "OpenCode di komputer ini versi lama dan perlu diganti ke versi baru. Klik Pasang otomatis, data OpenCode-mu tetap aman.",
     "fl.read": "Sudah dibaca {a} dari {b} bagian",
     "err.install": "{tool} gagal dipasang. Biasanya karena internet atau server {tool} sedang bermasalah. Tunggu sebentar lalu tekan Pasang lagi. Detail ada di bawah.",
@@ -64,7 +65,7 @@ const T = {
     "img.default": "Sumber gambar yang dipakai", "ai.using": "AI teks: {x}. Bisa diganti di menu Hubungkan AI.",
     "ai.none": "Belum ada AI teks. Pasang Claude Code, Codex, Gemini CLI atau OpenCode, isi kunci API, atau pakai model sendiri.",
     "ai.setup": "Atur AI",
-    "nav.comics": "Komik saya", "nav.settings": "Pengaturan", "nav.home": "Beranda", "nav.ai": "Hubungkan AI",
+    "nav.menu": "Menu", "nav.comics": "Komik saya", "nav.settings": "Pengaturan", "nav.home": "Beranda", "nav.ai": "Hubungkan AI",
     "home.all": "Lihat semua", "home.newBtn": "Buat komik baru", "home.start": "Mulai dari mana?", "comics.sub": "Semua komik yang tersimpan di komputer ini.",
     "ai.page.sub": "Pilih AI yang dipakai untuk menulis naskah, menerjemahkan, dan membaca teks di halaman komik. Cukup satu.",
     "ai.now.on": "Sedang dipakai", "ai.now.off": "Belum ada AI yang terhubung", "ai.now.offd": "Pilih salah satu di bawah. Yang paling mudah: pakai langganan yang sudah Anda punya.",
@@ -76,10 +77,12 @@ const T = {
     "del.comic": "Hapus komik \"{x}\" beserta semua chapter dan gambarnya? File dipindah ke folder .trash di folder comic69, jadi masih bisa dikembalikan.",
     "del.comicBtn": "Hapus komik", "del.chapter": "Hapus chapter {x}? File dipindah ke folder .trash di dalam folder komik.", "del.chapterBtn": "Hapus chapter",
     "del.done": "Dihapus", "ch.kindImages": "halaman jadi", "step.next": "Lanjut",
-    "step.script": "Tulis cerita chapter ini: tiap halaman berisi panel, tiap panel berisi gambaran adegan dan balon kata. Bisa dibuatkan AI lewat tombol ✨ di atas. Jangan lupa Simpan.",
+    "step.script": "Tulis cerita chapter ini: tiap halaman berisi panel, tiap panel berisi gambaran adegan dan balon kata. Bisa dibuatkan AI lewat tombol ✨ di atas. Perubahan tersimpan otomatis.",
+    "sc.unsaved": "Menyimpan…", "sc.autosaved": "Tersimpan",
     "step.art": "Isi gambar tiap panel: buat dengan AI, unggah gambar sendiri, atau tempel URL.",
     "step.preview": "Lihat hasil halaman lengkap dengan balon kata. Kalau ada yang kurang pas, kembali ke langkah 1.",
     "step.translate": "Opsional: terjemahkan ke bahasa lain. Periksa hasilnya sebelum disimpan.",
+    "step.translateImages": "Teks di halaman dibaca dan diterjemahkan AI, lalu ditulis ulang di balonnya. Periksa hasilnya; teks yang kurang pas bisa diubah lalu dipasang ulang.",
     "step.publish": "Unduh hasil ke komputer (ZIP, CBZ, PDF) atau terbitkan ke Mangaters.",
     "step.pages": "Masukkan halaman komik yang sudah jadi: unggah file (gambar, ZIP, CBZ) atau tempel link. Urut dari halaman pertama.",
     "prov.auto": "Otomatis", "prov.autoNone": "Otomatis (belum ada kunci AI, isi di Pengaturan)",
@@ -147,6 +150,7 @@ const T = {
     "act.translate_images": "Menerjemahkan halaman", "act.publish": "Menerbitkan",
   },
   en: {
+    "art.onlyGrey": "No image AI is connected yet, so \"Generate with AI\" only makes grey sample boxes for testing the layout. Add an image AI key in Settings, or upload your own pictures.",
     "cx.outdated": "The OpenCode on this computer is an old version and needs replacing. Click Install automatically; your OpenCode data stays safe.",
     "fl.read": "Read {a} of {b} parts",
     "err.install": "{tool} could not be installed, usually because of the internet or {tool}'s server. Wait a moment and press Install again. Details below.",
@@ -207,7 +211,7 @@ const T = {
     "img.default": "Picture source to use", "ai.using": "Text AI: {x}. Change it under Connect AI.",
     "ai.none": "No text AI yet. Install Claude Code, Codex, Gemini CLI or OpenCode, add an API key, or use your own model.",
     "ai.setup": "Set up AI",
-    "nav.comics": "My comics", "nav.settings": "Settings", "nav.home": "Home", "nav.ai": "Connect AI",
+    "nav.menu": "Menu", "nav.comics": "My comics", "nav.settings": "Settings", "nav.home": "Home", "nav.ai": "Connect AI",
     "home.all": "See all", "home.newBtn": "New comic", "home.start": "Where do you want to start?", "comics.sub": "Every comic saved on this computer.",
     "ai.page.sub": "Choose the AI that writes scripts, translates, and reads text on comic pages. One is enough.",
     "ai.now.on": "In use", "ai.now.off": "No AI connected yet", "ai.now.offd": "Pick one below. Easiest: use a subscription you already have.",
@@ -219,10 +223,12 @@ const T = {
     "del.comic": "Delete comic \"{x}\" with all its chapters and images? Files move to the .trash folder inside your comic69 folder, so you can restore them.",
     "del.comicBtn": "Delete comic", "del.chapter": "Delete chapter {x}? Files move to a .trash folder inside the comic folder.", "del.chapterBtn": "Delete chapter",
     "del.done": "Deleted", "ch.kindImages": "finished pages", "step.next": "Next",
-    "step.script": "Write this chapter's story: each page has panels, each panel has a scene description and balloons. AI can draft it with the ✨ button above. Remember to Save.",
+    "step.script": "Write this chapter's story: each page has panels, each panel has a scene description and balloons. AI can draft it with the ✨ button above. Changes save by themselves.",
+    "sc.unsaved": "Saving…", "sc.autosaved": "Saved",
     "step.art": "Fill every panel with a picture: generate with AI, upload your own, or paste a URL.",
     "step.preview": "See the finished pages with balloons. If something is off, go back to step 1.",
     "step.translate": "Optional: translate into another language. Check the result before saving.",
+    "step.translateImages": "The AI reads and translates the text on the pages, then writes it back into the balloons. Check the result; fix any line and re-letter it.",
     "step.publish": "Download the result (ZIP, CBZ, PDF) or publish to Mangaters.",
     "step.pages": "Add the finished comic pages: upload files (images, ZIP, CBZ) or paste a link. First page first.",
     "prov.auto": "Automatic", "prov.autoNone": "Automatic (no AI key yet, add one in Settings)",
@@ -293,10 +299,18 @@ const T = {
 let LANG = localStorage.getItem("c69lang") || "id";
 const t = (k) => (T[LANG] && T[LANG][k]) || T.en[k] || k;
 
-const LANGS = { id: "Indonesia", en: "English", ja: "日本語", ko: "한국어", zh: "中文", ms: "Melayu", th: "ไทย", vi: "Tiếng Việt", es: "Español", pt: "Português", fr: "Français", de: "Deutsch", tl: "Filipino" };
+const LANG_NAMES = {
+  id: { id: "Indonesia", en: "Inggris", ja: "Jepang", ko: "Korea", zh: "Mandarin (Tiongkok)", ms: "Melayu", th: "Thai", vi: "Vietnam", es: "Spanyol", pt: "Portugis", fr: "Prancis", de: "Jerman", tl: "Filipina" },
+  en: { id: "Indonesian", en: "English", ja: "Japanese", ko: "Korean", zh: "Chinese", ms: "Malay", th: "Thai", vi: "Vietnamese", es: "Spanish", pt: "Portuguese", fr: "French", de: "German", tl: "Filipino" },
+};
+const LANGS = new Proxy({}, { get: (_, k) => (LANG_NAMES[LANG] || LANG_NAMES.id)[k], ownKeys: () => Object.keys(LANG_NAMES.id),
+  getOwnPropertyDescriptor: (_, k) => ({ enumerable: true, configurable: true, value: (LANG_NAMES[LANG] || LANG_NAMES.id)[k] }) });
 const TYPES = ["Manhwa", "Manga", "Manhua"];
 const STATUSES = ["Ongoing", "Completed"];
 const SHOTS = ["", "wide", "medium", "close-up", "extreme close-up", "over-the-shoulder", "bird's-eye", "low angle"];
+const SHOT_ID = { "": "-", wide: "Jauh (seluruh adegan)", medium: "Sedang (setengah badan)", "close-up": "Dekat (wajah)", "extreme close-up": "Sangat dekat (detail)",
+  "over-the-shoulder": "Dari balik bahu", "bird's-eye": "Dari atas", "low angle": "Dari bawah" };
+const shotLabel = (s) => (LANG === "id" ? SHOT_ID[s] : s) || s || "-";
 const BTYPES = ["speech", "thought", "shout", "whisper", "caption", "sfx"];
 let INFO = { image: [], llm: [], targets: [] };
 
@@ -374,7 +388,10 @@ const plabel = (n) => (PLABEL[n] && PLABEL[n][LANG]) || n;
 function providerSelect(kind, value) {
   const auto = (INFO.auto || {})[kind];
   const autoLabel = auto ? `${t("prov.auto")}: ${plabel(auto)}` : t("prov.autoNone");
-  return select([["", autoLabel], ...INFO[kind].map((n) => [n, plabel(n)])], value || "");
+  // only what can work now (key set, tool installed); more are added under Hubungkan AI / Pengaturan
+  const usable = ((INFO.ready || {})[kind] || INFO[kind]).filter((n) => n !== auto || value === n);
+  if (value && !usable.includes(value)) usable.push(value);
+  return select([["", autoLabel], ...usable.map((n) => [n, plabel(n)])], value || "");
 }
 function linkErr(msg) {
   for (const k of ["NO_LINK", "FOLDER_LINK", "BLOCKED", "NO_IMAGES", "NOT_COMIC", "NOT_FOUND"]) if ((msg || "").includes(k)) return t("lk." + k);
@@ -412,7 +429,7 @@ function watchJob(id, onDone, label, onErr) {
         j.status !== "running" ? el("button", { class: "ghost small", onclick: () => box.remove() }, t("close")) : null),
       j.error && friendlyError(j.error) ? el("div", { class: "bad" }, friendlyError(j.error), " ", linkErr(j.error) ? null : el("a", { href: "#/ai" }, t("nav.ai") + " →")) : null,
       j.error ? el("div", { class: "bad small" }, j.error) : null,
-      (j.log || []).length && j.status !== "done" ? el("pre", {}, j.log.join("\n")) : null].filter(Boolean));
+      (j.log || []).length && j.status !== "done" ? el("pre", {}, j.log.map(logLine).filter(Boolean).join("\n")) : null].filter(Boolean));
     if (j.status === "running") return setTimeout(tick, 1000);
     if (j.status === "done") { setTimeout(() => box.remove(), 4000); onDone && onDone(j.result); }
     if (j.status === "error" && onErr) onErr(j.error);
@@ -450,7 +467,8 @@ async function route() {
     $app().replaceChildren(el("div", { class: "card bad" }, e.message));
   }
 }
-window.addEventListener("hashchange", route);
+window.addEventListener("hashchange", () => { document.body.classList.remove("menu-open"); route(); });
+document.getElementById("menuBtn").onclick = () => document.body.classList.toggle("menu-open");
 document.getElementById("langToggle").onclick = () => { LANG = LANG === "id" ? "en" : "id"; localStorage.setItem("c69lang", LANG); route(); };
 // A newer comic69 started (after an update): reload so the page matches it.
 window.addEventListener("focus", async () => {
@@ -550,13 +568,14 @@ async function viewFeature(fname) {
       const hasLinks = /https?:\/\//.test(links);
       if (!files.length && !hasLinks) throw new Error(t("lk.need"));
       if (ev && ev.currentTarget) ev.currentTarget.disabled = true;
-      if (!f.title.value.trim()) f.title.value = hasLinks ? (new URL(links.match(/https?:\/\/\S+/)[0]).hostname + " · " + t("lk.untitled")) : (files[0].name.replace(/\.[^.]+$/, "") || t("lk.untitled"));
+      const autoTitle = !f.title.value.trim();
+      if (autoTitle) f.title.value = hasLinks ? (new URL(links.match(/https?:\/\/\S+/)[0]).hostname + " · " + t("lk.untitled")) : (files[0].name.replace(/\.[^.]+$/, "") || t("lk.untitled"));
       const slug = await createComic();
       await api("POST", `projects/${slug}/chapters`, { number: 1, title: "", kind: "images", language: f.language.value });
       sessionStorage.setItem("c69to", to.value);
       for (const file of files) await upload(`projects/${slug}/chapters/1/page-image`, file);
       if (hasLinks && !files.length) {
-        const { job } = await api("POST", `projects/${slug}/chapters/1/run`, { action: "translate_link", params: { links, to: to.value, from: f.language.value } });
+        const { job } = await api("POST", `projects/${slug}/chapters/1/run`, { action: "translate_link", params: { links, to: to.value, from: f.language.value, auto_title: autoTitle } });
         sessionStorage.setItem(`c69flow-${slug}-1`, job);
         go(slug, "translate");
       } else if (hasLinks) {
@@ -637,7 +656,7 @@ async function viewProject(slug, tab) {
           field(t("f.type"), (f.type = select(TYPES, d.type))), field(t("f.status"), (f.status = select(STATUSES, d.status))),
           field(t("f.author"), inp("author")), field(t("f.artist"), inp("artist")),
           field(t("f.language"), (f.language = select(langOptions(), d.language))),
-          field(t("f.format"), (f.format = select([["webtoon", "Webtoon"], ["page", "Manga / page"]], d.format))),
+          field(t("f.format"), (f.format = select([["webtoon", "Webtoon"], ["page", LANG === "id" ? "Halaman (gaya manga)" : "Pages (manga style)"]], d.format))),
           field(t("f.imageProvider"), (f.image_provider = providerSelect("image", d.image_provider === "placeholder" ? "" : d.image_provider)))),
           field(t("f.genres"), (f.genres = el("input", { value: (d.genres || []).join(", "), placeholder: "Action, Fantasy, Romance" }))),
           field(t("f.synopsis"), area("synopsis")), field(t("f.style"), area("style")), field(t("f.negative"), inp("negative")),
@@ -724,9 +743,9 @@ async function viewChapter(slug, num, tab) {
       }) }, "🗑 " + t("del.chapterBtn"))),
     el("div", { class: "ch-layout" },
       el("nav", { class: "stepper" }, steps.map(([k], i) => el("a", { href: `${base}/${k}`, class: i === idx ? "on" : i < idx ? "done" : "" },
-        el("span", { class: "sn" }, i < idx ? "✓" : String(i + 1)), t("tab." + k)))),
+        el("span", { class: "sn" }, i < idx ? "✓" : String(i + 1)), el("span", { class: "sl" }, t("tab." + k))))),
       el("div", {},
-        el("div", { class: "step-head" }, el("h2", {}, steps[idx] ? steps[idx][1] : ""), el("p", {}, t("step." + tab))),
+        el("div", { class: "step-head" }, el("h2", {}, steps[idx] ? steps[idx][1] : ""), el("p", {}, t("step." + (isImages && tab === "translate" ? "translateImages" : tab)))),
         body,
         next ? el("div", { class: "next-step" }, el("a", { class: "btn big", href: `${base}/${next[0]}` }, `${t("step.next")}: ${next[1]} →`)) : null)));
   const ctx = { slug, num, P, C, body, base };
@@ -756,7 +775,7 @@ function tabScript({ slug, num, P, C, body }) {
   body.append(el("div", { class: "card" }, field(t("sc.chTitle"), chTitle)), editor);
 
   const move = (arr, i, d) => { const j = i + d; if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; draw(); };
-  function draw() {
+  let draw = function () {
     editor.replaceChildren(...data.pages.map((page, pi) => {
       page.panels = page.panels || [];
       return el("div", { class: "card page-card" },
@@ -773,7 +792,7 @@ function tabScript({ slug, num, P, C, body }) {
               el("button", { class: "danger small", onclick: () => { page.panels.splice(ki, 1); draw(); } }, "✕")),
             field(t("sc.desc"), el("textarea", { value: pn.description || "", placeholder: t("sc.descPh"), oninput: (e) => (pn.description = e.target.value) })),
             el("div", { class: "fields" },
-              field(t("sc.shot"), select(SHOTS.map((s) => [s, s || "-"]), pn.shot, { onchange: (e) => (pn.shot = e.target.value || undefined) })),
+              field(t("sc.shot"), select(SHOTS.map((s) => [s, shotLabel(s)]), pn.shot, { onchange: (e) => (pn.shot = e.target.value || undefined) })),
               Object.keys(chars).length ? field(t("sc.chars"), el("div", {}, Object.entries(chars).map(([cid, c]) =>
                 el("label", { class: "check" }, el("input", { type: "checkbox", checked: (pn.characters || []).includes(cid), onchange: (e) => {
                   pn.characters = (pn.characters || []).filter((x) => x !== cid); if (e.target.checked) pn.characters.push(cid);
@@ -785,7 +804,7 @@ function tabScript({ slug, num, P, C, body }) {
               return el("div", {},
                 el("div", { class: "balloon" },
                   select(BTYPES.map((x) => [x, t("b." + x)]), b.type || "speech", { onchange: (e) => (b.type = e.target.value) }),
-                  select([["", "-"], ...Object.entries(chars).map(([cid, c]) => [cid, c.name || cid])], b.speaker, { onchange: (e) => (b.speaker = e.target.value || undefined) }),
+                  Object.keys(chars).length ? select([["", t("sc.speaker") + ": -"], ...Object.entries(chars).map(([cid, c]) => [cid, c.name || cid])], b.speaker, { onchange: (e) => (b.speaker = e.target.value || undefined) }) : el("span"),
                   el("textarea", { value: b.text || "", placeholder: t("sc.text"), style: "min-height:42px", oninput: (e) => (b.text = e.target.value) }),
                   el("button", { class: "danger small", onclick: () => { pn.balloons.splice(bi, 1); draw(); } }, "✕")), pos);
             }),
@@ -796,10 +815,25 @@ function tabScript({ slug, num, P, C, body }) {
         el("button", { class: "ghost small", onclick: () => { page.panels.push({ description: "", characters: [], balloons: [] }); draw(); } }, t("sc.addPanel")));
     }), el("button", { class: "ghost", onclick: () => { data.pages.push({ layout: isPage ? [1, 2] : undefined, panels: [{ description: "", balloons: [] }] }); draw(); } }, t("sc.addPage")));
   }
-  draw();
-  body.append(el("div", { class: "sticky-save" }, el("button", { onclick: safe(async () => {
+  // every change is saved by itself a moment later, so nothing is lost when moving to the next step
+  const status = el("span", { class: "muted small" });
+  let timer = null, first = true;
+  const autosave = () => {
+    clearTimeout(timer);
+    status.textContent = t("sc.unsaved");
+    timer = setTimeout(async () => {
+      try { const r = await api("PUT", `projects/${slug}/chapters/${num}`, data); Object.assign(C, r); status.textContent = "✓ " + t("sc.autosaved"); }
+      catch (e) { status.textContent = e.message; }
+    }, 900);
+  };
+  const drawOnly = draw;
+  draw = () => { drawOnly(); if (!first) autosave(); };
+  editor.addEventListener("input", autosave); editor.addEventListener("change", autosave); chTitle.addEventListener("input", autosave);
+  drawOnly(); first = false;
+  body.append(el("div", { class: "sticky-save" }, status, el("button", { onclick: safe(async () => {
+    clearTimeout(timer);
     const r = await api("PUT", `projects/${slug}/chapters/${num}`, data);
-    Object.assign(C, r); Object.assign(data, JSON.parse(JSON.stringify(r.data))); draw(); toast(t("saved"));
+    Object.assign(C, r); Object.assign(data, JSON.parse(JSON.stringify(r.data))); drawOnly(); status.textContent = "✓ " + t("sc.autosaved"); toast(t("saved"));
   }) }, t("save"))));
 }
 
@@ -818,7 +852,7 @@ async function tabArt({ slug, num, P, C, body }) {
         info.has_image ? el("img", { class: "thumb", src: fileUrl(slug, `chapters/${C.dir}/${cur.image}`, info.mtime) }) : el("div", { class: "thumb empty" }, t("art.none")),
         el("div", { class: "row", style: "margin:8px 0" }, el("b", {}, label), el("span", { class: "small muted grow" }, cur.source ? t("src." + cur.source) : "")),
         el("div", { class: "small muted", style: "max-height:4.5em;overflow:hidden" }, pn.description || ""),
-        el("div", { class: "row", style: "margin-top:8px" },
+        el("div", { class: "btn-row" },
           el("button", { class: "small", onclick: safe(() => runJob(slug, num, "generate", { provider: prov.value, ids: [pn.id], force: true }, refresh)) }, info.has_image ? t("art.regen") : t("art.gen")),
           filePicker("image/*", false, safe(async ([file]) => { Object.assign(C, await upload(`projects/${slug}/chapters/${num}/panels/${pn.id}/image`, file)); draw(); }), t("art.file")),
           el("button", { class: "ghost small", onclick: safe(async () => {
@@ -829,6 +863,8 @@ async function tabArt({ slug, num, P, C, body }) {
     }));
   }
   if (!panels.length || panels.some(({ pn }) => !pn.id)) body.append(el("div", { class: "hint" }, t("art.saveFirst")));
+  if (!INFO.auto || !INFO.auto.image || INFO.auto.image === "placeholder")
+    body.append(el("div", { class: "hint warn" }, t("art.onlyGrey"), " ", el("a", { href: "#/settings" }, t("nav.settings") + " →")));
   draw();
   body.append(el("div", { class: "card row" }, field(t("art.provider"), prov),
     el("div", { style: "align-self:flex-end" }, el("button", { onclick: safe(() => runJob(slug, num, "generate", { provider: prov.value }, refresh)) }, t("art.genAll")))), grid);
@@ -849,6 +885,7 @@ function tabPreview({ slug, num, C, body }) {
   body.append(el("div", { class: "card row" }, field(t("pv.lang"), lang),
     el("div", { style: "align-self:flex-end" }, el("button", { onclick: safe(() => runJob(slug, num, "render", { lang: lang.value }, show)) }, t("pv.render")))), out);
   lang.onchange();
+  if (!C.rendered[lang.value] && Object.keys(C.panels || {}).length) runJob(slug, num, "render", { lang: lang.value }, show).catch(() => {});
 }
 
 function tabTranslate({ slug, num, C, body }) {
@@ -876,6 +913,44 @@ function tabTranslate({ slug, num, C, body }) {
   load().catch((e) => toast(e.message, true));
 }
 
+// Job logs are written in English (they also go to the terminal); show them in the person's language.
+const LOG_ID = [
+  [/^Opening the page in a hidden browser/, () => "Membuka halaman di browser tersembunyi…"],
+  [/^Opening /, () => "Membuka halaman…"],
+  [/web page: (\d+) pictures/, (m) => `Mengunduh ${m[1]} gambar dari halaman…`],
+  [/kept (\d+) comic pages/, (m) => `Dapat ${m[1]} halaman komik`],
+  [/archive: (\d+) images/, (m) => `Dapat ${m[1]} gambar dari file ZIP/CBZ`],
+  [/no pictures in the page source/, () => "Situs memuat gambar lewat JavaScript, membuka browser tersembunyi…"],
+  [/refused a plain download/, () => "Situs menolak unduhan biasa, mencoba lewat browser tersembunyi…"],
+  [/hidden browser (not available|failed)/, () => "Browser tersembunyi tidak bisa dipakai"],
+  [/browser found (\d+) comic pages/, (m) => `Dapat ${m[1]} halaman komik`],
+  [/security check/, () => "Situs meminta pemeriksaan keamanan: jendela browser dibuka, centang kotaknya bila diminta"],
+  [/^Downloading a browser/, () => "Mengunduh browser untuk membaca halaman (sekali saja, ±150 MB)…"],
+  [/^Installing the page reader/, () => "Memasang pembaca halaman (sekali saja)…"],
+  [/^Installing the local detector/, () => "Memasang detektor lokal (sekali saja)…"],
+  [/^Installed\.?$/, () => "Terpasang"],
+  [/^Downloading the detector model/, () => "Mengunduh model detektor (sekali saja, ±45 MB)…"],
+  [/^Local detector not available/, () => "Detektor lokal belum bisa dipakai, memakai AI vision"],
+  [/^Local detector failed on (\S+)/, (m) => `Detektor lokal gagal di ${m[1]}, memakai AI vision`],
+  [/^Reading (\d+) page\(s\): (\d+) AI call/, (m) => `Membaca ${m[1]} halaman (${m[2]} panggilan AI)…`],
+  [/^Read (\d+) of (\d+) parts/, (m) => `Sudah dibaca ${m[1]} dari ${m[2]} bagian`],
+  [/^AI usage: (\d+) call\(s\)(?:, ([\d,]+) tokens in, ([\d,]+) tokens out)?/, (m) => `Pemakaian AI: ${m[1]} panggilan` + (m[2] ? `, ${m[2]} token masuk, ${m[3]} token keluar` : "")],
+  [/^Translated (\d+) text/, (m) => `${m[1]} teks diterjemahkan`],
+  [/^\[typeset\] (\S+)/, (m) => `Menulis terjemahan di ${m[1]}`],
+  [/^Rendered (\d+) page/, (m) => `${m[1]} halaman selesai dibuat`],
+  [/^Rendered translated pages/, () => "Halaman terjemahan selesai dibuat"],
+  [/^Writing the script/, () => "Menulis naskah…"],
+  [/^Translating to/, () => "Menerjemahkan…"],
+  [/^Done: /, () => "Selesai"],
+  [/^\$ /, () => "Memasang…"],
+];
+function logLine(l) {
+  if (LANG !== "id") return l;
+  const line = (l || "").trim();
+  for (const [re, fn] of LOG_ID) { const m = re.exec(line); if (m) return fn(m); }
+  return null;
+}
+
 function flowCard(jobId, onDone) {
   const names = [t("fl.s1"), t("fl.s2"), t("fl.s3"), t("fl.s4")];
   const box = el("div", { class: "card flow" });
@@ -885,9 +960,7 @@ function flowCard(jobId, onDone) {
     if (j.status === "missing") { box.remove(); return onDone(false); }
     const steps = (j.log || []).map((l) => (l.match(/^STEP (\d)\/4/) || [])[1]).filter(Boolean);
     const cur = j.status === "done" ? 5 : Number(steps[steps.length - 1] || 1);
-    let last = (j.log || []).filter((l) => !/^STEP/.test(l)).slice(-1)[0] || "";
-    const rd = /^Read (\d+) of (\d+) parts/.exec(last);
-    if (rd) last = t("fl.read").replace("{a}", rd[1]).replace("{b}", rd[2]);
+    const last = (j.log || []).filter((l) => !/^STEP/.test(l)).map(logLine).filter(Boolean).slice(-1)[0] || "";
     box.replaceChildren(...[el("h2", {}, j.status === "done" ? "✓ " + t("fl.done") : j.status === "error" ? t("fl.failed") : t("fl.title")),
       el("div", { class: "flow-steps" }, ...names.map((nm, i) => {
         const k = i + 1, state = k < cur ? "done" : k === cur ? (j.status === "error" ? "err" : "on") : "";
@@ -928,7 +1001,7 @@ function tabTranslateImages({ slug, num, C, body }) {
   to.onchange = safe(load);
   const flowKey = `c69flow-${slug}-${num}`;
   const flowJob = sessionStorage.getItem(flowKey);
-  if (flowJob) body.append(flowCard(flowJob, (ok) => { sessionStorage.removeItem(flowKey); if (ok) load().catch(() => {}); }));
+  if (flowJob) body.append(flowCard(flowJob, (ok) => { sessionStorage.removeItem(flowKey); if (ok) { toast(t("fl.done")); route(); } }));
   body.append(el("div", { class: "card" }, el("div", { class: "fields" }, field(t("tr.from"), from), field(t("tr.to"), to), field(t("tr.provider"), prov), field(t("tr.detector"), det)),
     el("label", { class: "check" }, rtl, t("tr.rtl")), el("div", { class: "spacer" }),
     el("button", { onclick: safe(() => runJob(slug, num, "translate_images", { to: to.value, from: from.value, provider: prov.value, detector: det.value, rtl: rtl.checked }, load)) }, t("tr.images"))), area);
@@ -1190,14 +1263,15 @@ async function viewConnect(n) {
   steps.push(step(no++, !!x.model, t("cx.model"), el("p", { class: "muted" }, t(kind === "custom" ? "cx.model.custom" : "cx.model.d")), modelBox));
   const drawModels = (list) => {
     const OTHER = "__other";
-    const cur = x.model || "";
+    const cur = x.model || (kind === "custom" ? list[0] || "" : "");  // a server's own model list: pick the first
     const opts = [["", kind === "custom" ? "—" : t("cx.model.default")], ...list.map((m) => [m, m])];
     if (cur && !list.includes(cur)) opts.push([cur, cur]);
     opts.push([OTHER, t("cx.model.type")]);
     const sel = select(opts, cur);
-    const typed = el("input", { placeholder: kind === "custom" ? "qwen3" : t("cx.model.typePh"), style: "display:none" });
-    sel.onchange = () => { typed.style.display = sel.value === OTHER ? "" : "none"; if (sel.value === OTHER) typed.focus(); };
-    modelBox.replaceChildren(el("div", { class: "row" }, el("div", { class: "grow" }, sel), el("div", { class: "grow" }, typed),
+    const typed = el("input", { placeholder: kind === "custom" ? "qwen3" : t("cx.model.typePh") });
+    const typedBox = el("div", { class: "grow", style: "display:none" }, typed);
+    sel.onchange = () => { typedBox.style.display = sel.value === OTHER ? "" : "none"; if (sel.value === OTHER) typed.focus(); };
+    modelBox.replaceChildren(el("div", { class: "row" }, el("div", { class: "grow" }, sel), typedBox,
       el("button", { onclick: safe(async () => {
         const v = sel.value === OTHER ? typed.value.trim() : sel.value;
         await api("PUT", "settings", { [MODEL_ENV_OF[n]]: v }); toast(t("saved")); refresh();

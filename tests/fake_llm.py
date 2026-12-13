@@ -4,11 +4,12 @@ import re
 import sys
 
 prompt = sys.stdin.read()
-if "Find every piece of text" in prompt:
+if "slices of comic pages" in prompt:
+    n = int(re.search(r"You get (\d+) image", prompt).group(1))
     r = {"box": [100, 50, 600, 120], "kind": "bubble", "text": "Some cities only exist after midnight."}
     if '"translation"' in prompt:  # detection and translation in one go
         r["translation"] = "[ID] " + r["text"]
-    print("```json\n" + json.dumps([r]) + "\n```")
+    print("```json\n" + json.dumps({str(i): [r] for i in range(1, n + 1)}) + "\n```")
     sys.exit(0)
 if "Reply with ONLY YAML" in prompt:
     print("""```yaml

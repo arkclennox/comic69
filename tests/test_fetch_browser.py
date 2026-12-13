@@ -19,7 +19,7 @@ def _jpg():
 
 def test_js_page_falls_back_to_browser(monkeypatch):
     monkeypatch.setattr(fetch, "_get", lambda url, ref, pub: _Resp("<html><div id=app></div></html>", url))
-    monkeypatch.setattr(browser, "render_images", lambda url, log, *a: [("https://x/p1.jpg", _jpg()), ("https://x/p2.jpg", _jpg())])
+    monkeypatch.setattr(browser, "render_images", lambda url, log, *a, **k: [("https://x/p1.jpg", _jpg()), ("https://x/p2.jpg", _jpg())])
     pages = fetch.fetch_pages("https://example.com/chapter/1#mode=strip", log=lambda m: None)
     assert [n for n, _ in pages] == ["001-p1.jpg", "002-p2.jpg"]
 

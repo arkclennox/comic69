@@ -150,10 +150,24 @@ class Workspace:
                     p = Project(d)
                     out.append({"slug": d.name, "title": p.data.get("title"), "type": p.data.get("type"),
                                 "language": p.language, "format": p.data.get("format"),
-                                "cover": p.data.get("cover") or "", "chapters": len(p.chapter_dirs())})
+                                "cover": p.data.get("cover") or _first_page(p), "chapters": len(p.chapter_dirs())})
                 except Comic69Error:
                     continue
         return out
+
+
+def _first_page(p: Project) -> str:
+    """No cover yet: show the first page of the first chapter instead of a letter."""
+    for d in p.chapter_dirs()[:1]:
+        try:
+            ch = Chapter(p, d)
+            for _, _, pn in ch.panels():
+                path = ch.panel_path(pn)
+                if path and path.exists():
+                    return str(path.relative_to(p.root))
+        except Exception:
+            return ""
+    return ""
 
 
 def safe_path(base: Path, rel: str) -> Path:
@@ -346,7 +360,12 @@ def job_action(ws: Workspace, slug: str, number: float, action: str, prm: dict) 
         to = prm["to"]
         def fn(log):
             log("STEP 1/4 · Getting the comic pages from the link")
-            files = fetch_pages(prm.get("links", ""), log, public_only=bool(prm.get("_public_only")))
+            meta: dict = {}
+            files = fetch_pages(prm.get("links", ""), log, public_only=bool(prm.get("_public_only")), meta=meta)
+            if prm.get("auto_title") and meta.get("title"):  # name the comic after the page, not the website
+                pr = ws.project(slug)
+                pr.data["title"] = meta["title"]
+                pr.save()
             fresh = ws.project(slug).chapter(number)
             fresh.data["kind"] = "images"
             fresh.data["pages"] = []
@@ -510,16 +529,17 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
             match parts:
                 case ["info"]:
                     get_target("folder")
-                    from ..providers import auto_image, auto_llm
+                    from ..providers import auto_image, auto_llm, ready
                     from ..providers.agent_cli import detected
                     return {"version": __version__, "dir": str(ws.root), **available(), "targets": sorted(_TARGETS),
-                            "auto": {"image": auto_image(), "llm": auto_llm()}, "agents": detected()}
+                            "auto": {"image": auto_image(), "llm": auto_llm()}, "agents": detected(), "ready": ready()}
                 case ["update"] if m == "GET":
                     return check_update()
                 case ["update"] if m == "POST":
                     return {"job": run_job("Update comic69", update_self).id}
                 case ["ai", "status"]:
-                    from ..providers import connect
+                    from ..providers import connect, forget_tool_choice
+                    forget_tool_choice()  # look again: something may have been installed or signed in
                     return connect.status()
                 case ["ai", name, action] if name in AI_NAMES:
                     from ..providers import connect
@@ -542,6 +562,8 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
                     return {k: ({"set": bool(os.environ.get(k))} if secret else {"value": env.get(k, "")}) for k, secret in SETTINGS.items()}
                 case ["settings"] if m == "PUT":
                     ws.write_env({k: v for k, v in self.jbody().items() if isinstance(v, str)})
+                    from ..providers import forget_tool_choice
+                    forget_tool_choice()
                     return {"ok": True}
                 case ["jobs", jid]:
                     job = JOBS.get(jid)

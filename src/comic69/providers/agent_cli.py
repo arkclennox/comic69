@@ -22,7 +22,7 @@ from pathlib import Path
 
 from ..util import Comic69Error, env
 from . import register_llm
-from .base import LLMProvider
+from .base import LLMProvider, record_usage
 
 TIMEOUT = 900
 
@@ -74,6 +74,7 @@ class AgentCLI(LLMProvider):
                 raise Comic69Error(f"{self.program} took longer than {TIMEOUT // 60} minutes") from None
             if res.returncode != 0:
                 raise Comic69Error(failure_message(self.program, res.returncode, (res.stderr or "") + "\n" + (res.stdout or "")))
+            record_usage()
             if out.exists() and out.read_text(encoding="utf-8").strip():
                 return out.read_text(encoding="utf-8")
             return clean_output(res.stdout)
@@ -140,19 +141,71 @@ def _npm_global_bin() -> list[Path]:
 
 
 class ClaudeCode(AgentCLI):
-    """Claude Code (`claude -p`), with a Claude Pro/Max plan or Anthropic account."""
+    """Claude Code (`claude -p`), with a Claude Pro/Max plan or Anthropic account.
+
+    Called lean, so a call costs about what the same request to the API would: the images go in
+    directly with the prompt (one turn, no Read tool round trips), no tools, no MCP servers, no
+    skills, the person's own settings ignored, and a one-line system prompt instead of Claude Code's
+    long coding prompt. Default model: sonnet (set COMIC69_CLAUDE_CODE_MODEL to change).
+    """
     name, program, env_prefix = "claude-code", "claude", "CLAUDE_CODE"
     install_hint = "Install Claude Code and sign in once: https://claude.com/claude-code"
+    SYSTEM = "You are a precise assistant inside a comic tool. Follow the instructions exactly and reply with only what is asked."
+
+    def model(self) -> str | None:
+        return env("COMIC69_CLAUDE_CODE_MODEL") or "sonnet"
+
+    def lean_args(self, exe, system):
+        return [exe, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
+                "--tools", "", "--strict-mcp-config", "--setting-sources", "project", "--no-session-persistence",
+                "--disable-slash-commands", "--system-prompt", system or self.SYSTEM, "--model", self.model()]
+
+    def complete(self, prompt, *, system="", images=None):
+        import json as _json
+
+        from ..util import b64_image
+
+        exe = self.binary()
+        if not exe:
+            raise Comic69Error(f"{self.program} is not installed on this computer. {self.install_hint}")
+        content = [{"type": "text", "text": prompt}]
+        for p in images or []:
+            mime, data = b64_image(Path(p))
+            content.append({"type": "image", "source": {"type": "base64", "media_type": mime, "data": data}})
+        msg = _json.dumps({"type": "user", "message": {"role": "user", "content": content}})
+        with tempfile.TemporaryDirectory(prefix="comic69-ai-") as tmp:
+            run_env = dict(os.environ)
+            run_env["PATH"] = str(Path(exe).parent) + os.pathsep + run_env.get("PATH", "")
+            try:
+                res = subprocess.run(self.lean_args(exe, system), input=msg + "\n", capture_output=True, text=True,
+                                     cwd=tmp, env=run_env, timeout=TIMEOUT, encoding="utf-8", errors="replace")
+            except subprocess.TimeoutExpired:
+                raise Comic69Error(f"{self.program} took longer than {TIMEOUT // 60} minutes") from None
+        if res.returncode != 0 and re.search(r"unknown option|unexpected argument|requires", res.stderr or "", re.I):
+            return super().complete(prompt, system=system, images=images)  # an older Claude Code: plain mode
+        result = None
+        for line in (res.stdout or "").splitlines():
+            if line.startswith("{") and '"type":"result"' in line.replace(" ", ""):
+                try:
+                    result = _json.loads(line)
+                except ValueError:
+                    pass
+        if result is None or res.returncode != 0 or result.get("is_error"):
+            detail = (result or {}).get("result") or ""
+            raise Comic69Error(failure_message(self.program, res.returncode or 1, f"{res.stderr or ''}\n{detail}"))
+        u = result.get("usage") or {}
+        record_usage((u.get("input_tokens") or 0) + (u.get("cache_read_input_tokens") or 0)
+                     + (u.get("cache_creation_input_tokens") or 0), u.get("output_tokens"))
+        return result.get("result") or ""
 
     def argv(self, exe, prompt, images, out):
+        # plain mode, for Claude Code versions without the lean flags
         if images:
             prompt += "\n\nThe images are these files in the current folder (open them with the Read tool): " + ", ".join(images)
         # --setting-sources project: ignore the person's own ~/.claude settings (rules made for other
         # projects can stop the call); the empty work folder has no project settings.
         args = [exe, "-p", "--setting-sources", "project", "--output-format", "text", "--allowedTools", "Read",
-                "--disallowedTools", "Bash", "Edit", "Write", "WebFetch", "WebSearch"]
-        if self.model():
-            args += ["--model", self.model()]
+                "--disallowedTools", "Bash", "Edit", "Write", "WebFetch", "WebSearch", "--model", self.model()]
         return args, prompt
 
 
