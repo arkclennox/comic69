@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "comic69"
-version = "0.9.6"
+version = "0.9.7"
 description = "Agent-agnostic toolkit for making, translating and publishing comics: script, AI or hand-drawn panels, layout, lettering, export, publish."
 readme = "README.md"
 license = "MIT"
@@ -36,4 +36,4 @@ Homepage = "https://github.com/arkclennox/comic69"
 where = ["src"]
 
 [tool.setuptools.package-data]
-comic69 = ["assets/fonts/*", "web/static/*"]
+comic69 = ["assets/fonts/*", "assets/*.md", "web/static/*"]

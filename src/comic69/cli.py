@@ -360,6 +360,26 @@ def cmd_translate_images(args):
         print(f"Translated pages in {out}")
 
 
+def cmd_mcp(args):
+    from .mcp_server import serve, serve_http
+
+    if args.http:
+        serve_http(args.dir, args.host, args.port)
+    else:
+        serve(args.dir)
+
+
+def cmd_agents(args):
+    from . import agents_connect as ac
+
+    if args.connect:
+        print(ac.connect(args.connect, args.dir))
+    elif args.disconnect:
+        print(ac.disconnect(args.disconnect, args.dir))
+    else:
+        _print_json(ac.status(args.dir))
+
+
 def cmd_ui(args):
     from .web.server import serve
 
@@ -491,6 +511,19 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--host", default="127.0.0.1", help="0.0.0.0 to serve other machines (needs COMIC69_UI_PASSWORD)")
     s.add_argument("--no-browser", action="store_true")
     s.set_defaults(fn=cmd_ui)
+
+    s = sub.add_parser("mcp", help="run as an MCP server (stdio) so AI agents can use comic69 from their own chat")
+    s.add_argument("--dir", help="folder where comics are kept (default ~/comic69 or $COMIC69_HOME)")
+    s.add_argument("--http", action="store_true", help="serve Streamable HTTP at /mcp instead of stdio")
+    s.add_argument("--host", default="127.0.0.1", help="with --http: 0.0.0.0 to serve other machines (needs COMIC69_MCP_TOKEN)")
+    s.add_argument("--port", type=int, default=6970)
+    s.set_defaults(fn=cmd_mcp)
+
+    s = sub.add_parser("agents", help="connect comic69 to AI agents on this computer (Claude Code, Codex, Gemini CLI, OpenCode...)")
+    s.add_argument("--connect", metavar="AGENT", help="add comic69 to that agent's MCP settings")
+    s.add_argument("--disconnect", metavar="AGENT", help="remove comic69 from that agent's MCP settings")
+    s.add_argument("--dir", help="comics folder the agent should use (default ~/comic69 or $COMIC69_HOME)")
+    s.set_defaults(fn=cmd_agents)
 
     trp = sub.add_parser("translate", help="translate a script, or finished comic images").add_subparsers(dest="sub", required=True)
     s = trp.add_parser("script", help="translate balloon text of a chapter made with comic69")

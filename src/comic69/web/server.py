@@ -142,6 +142,22 @@ class Workspace:
             raise Comic69Error(f"No comic '{slug}'")
         return Project(d)
 
+    def create(self, d: dict) -> str:
+        """New comic from {title, language, format, type, synopsis}; returns its folder name (slug)."""
+        title = (d.get("title") or "").strip()
+        if not title:
+            raise Comic69Error("Title is required")
+        base = slug = slugify(title)
+        n = 2
+        while (self.root / slug).exists():  # same title again: keep both comics
+            slug, n = f"{base}-{n}", n + 1
+        p = init_project(self.root / slug, title, d.get("language") or "en", d.get("format") or "webtoon")
+        for k in ("type", "synopsis"):
+            if d.get(k):
+                p.data[k] = d[k]
+        p.save()
+        return slug
+
     def projects(self) -> list[dict]:
         out = []
         for d in sorted(self.root.iterdir()):
@@ -554,6 +570,18 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
                             return {"job": run_job(f"Install {name}", lambda log: connect.install(name, log)).id}
                         return {"command": connect.open_login(name)}
                     raise Comic69Error("Not found")
+                case ["agents"] if m == "GET":
+                    from .. import agents_connect
+                    out = agents_connect.status(str(ws.root))
+                    out["local"] = local_only
+                    out["mangaters_url"] = os.environ.get("MANGATERS_URL", "")
+                    return out
+                case ["agents", name, action] if m == "POST" and action in ("connect", "disconnect"):
+                    from .. import agents_connect
+                    if not local_only:
+                        raise Comic69Error("Connecting agents only works when comic69 runs on your own computer.")
+                    fn = agents_connect.connect if action == "connect" else agents_connect.disconnect
+                    return {"ok": True, "where": fn(name, str(ws.root))}
                 case ["restart"] if m == "POST":
                     threading.Timer(0.5, restart_self).start()
                     return {"ok": True}
@@ -571,20 +599,7 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
                 case ["projects"] if m == "GET":
                     return {"projects": ws.projects()}
                 case ["projects"] if m == "POST":
-                    d = self.jbody()
-                    title = (d.get("title") or "").strip()
-                    if not title:
-                        raise Comic69Error("Title is required")
-                    base = slug = slugify(title)
-                    n = 2
-                    while (ws.root / slug).exists():  # same title again: keep both comics
-                        slug, n = f"{base}-{n}", n + 1
-                    p = init_project(ws.root / slug, title, d.get("language") or "en", d.get("format") or "webtoon")
-                    for k in ("type", "synopsis"):
-                        if d.get(k):
-                            p.data[k] = d[k]
-                    p.save()
-                    return {"slug": slug}
+                    return {"slug": ws.create(self.jbody())}
                 case ["projects", slug] if m == "GET":
                     p = ws.project(slug)
                     chapters = []

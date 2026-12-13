@@ -60,6 +60,23 @@ Aplikasi ini hanya bisa dibuka dari komputer Anda sendiri. Untuk memindahkannya 
 isi `COMIC69_UI_PASSWORD`, jalankan `comic69 ui --host 0.0.0.0 --no-browser --dir /data/comics`,
 lalu pasang HTTPS di depannya (misalnya Caddy atau nginx).
 
+## Pakai dari agent AI-mu (MCP)
+
+comic69 bisa dipakai langsung dari jendela chat agent AI-mu: Claude Code, Codex, Gemini CLI, OpenCode,
+Claude Desktop, atau Cursor. Agent-mu sendiri yang menjadi AI-nya: ia melihat halaman komik, membaca dan
+menerjemahkan teksnya memakai langganan yang sudah kamu punya. comic69 tidak memanggil AI lain dan tidak
+butuh kunci API. comic69 mengerjakan sisanya: mengambil gambar dari link, menghapus teks lama di balon,
+menulis terjemahan, menyusun, mengekspor, dan menerbitkan ke Mangaters.
+
+1. Buka aplikasi comic69, pilih **Hubungkan agent**, lalu klik **Hubungkan** pada agent yang kamu pakai.
+2. Tutup agent itu lalu buka lagi.
+3. Minta lewat chat, misalnya: *"Pakai comic69: terjemahkan komik di link ini ke bahasa Indonesia, lalu
+   tunjukkan halaman 1. https://..."*
+
+Situs Mangaters juga punya server MCP sendiri di `https://<situsmu>/api/mcp` (header
+`Authorization: Bearer <AGENT_API_KEY>`), jadi agent bisa mengelola situs dari komputer mana pun.
+Contoh pengaturan untuk tiap agent ada di [docs/mcp.md](docs/mcp.md) dan di halaman Hubungkan agent.
+
 ## Pasang (lewat terminal)
 
 Python 3.10 atau lebih baru.

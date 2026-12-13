@@ -21,7 +21,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from .lettering import fit_text, draw_text_block
 from .project import Chapter, save_yaml
@@ -402,6 +402,29 @@ def _bg_color(im: Image.Image, box) -> tuple:
     return max(colors)[1]
 
 
+def _wipe_text(im: Image.Image, box, bg) -> None:
+    """Paint the balloon colour over the old lettering inside `box`, but keep strokes that run into the
+    box edge (the balloon's outline, panel borders), so a generous box does not cut the balloon.
+    Boxes are padded before this, so lettering itself does not touch the edge."""
+    x0, y0, x1, y1 = box
+    crop = im.crop(box).convert("RGB")
+    w, h = crop.size
+    if w < 3 or h < 3:
+        return
+    ink = ImageChops.difference(crop, Image.new("RGB", crop.size, bg)).convert("L").point(lambda v: 255 if v > 40 else 0)
+    work = ink.copy()
+    px = work.load()
+    edge = [(x, 0) for x in range(w)] + [(x, h - 1) for x in range(w)] + [(0, y) for y in range(h)] + [(w - 1, y) for y in range(h)]
+    for x, y in edge:
+        if px[x, y] != 255:
+            continue
+        ImageDraw.floodfill(work, (x, y), 0)  # touches the edge: part of the outline or the art, keep it
+    keep = ImageChops.subtract(ink, work.point(lambda v: 255 if v else 0))  # the outline pixels we keep
+    wipe = work.point(lambda v: 255 if v else 0).filter(ImageFilter.MaxFilter(5))
+    wipe = ImageChops.subtract(wipe, keep.filter(ImageFilter.MaxFilter(3)))
+    im.paste(Image.new("RGB", (w, h), bg), (x0, y0), wipe)
+
+
 def _close(a, b, tol=40) -> bool:
     return sum(abs(x - y) for x, y in zip(a, b)) <= tol
 
@@ -467,7 +490,7 @@ def typeset_page(image: Path, regions: list[dict], out: Path, font: str | None, 
         box = (max(0, x0 - pad), max(0, y0 - pad), min(W, x1 + pad), min(H, y1 + pad))
         if r.get("kind", "bubble") == "bubble":
             bg = _bg_color(im, box)
-            ImageDraw.Draw(im).rectangle(box, fill=bg)  # wipe original lettering
+            _wipe_text(im, box, bg)  # wipe the original lettering, keep the balloon's outline
             area = _grow(im, box, bg)
             plans.append((area, text, bg, False))
         else:
