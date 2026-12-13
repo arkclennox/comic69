@@ -41,7 +41,7 @@ class AgentCLI(LLMProvider):
         found = shutil.which(cls.program)
         if found:
             return found
-        # Launchers started from Finder/Explorer often miss the shell's PATH (nvm, npm -g, ~/.local/bin).
+        # Programs started outside a terminal often miss the shell's PATH (nvm, npm -g, ~/.local/bin).
         extra = os.pathsep.join(str(d) for d in _extra_dirs())
         return shutil.which(cls.program, path=extra) if extra else None
 

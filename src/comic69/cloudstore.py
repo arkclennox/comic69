@@ -25,7 +25,7 @@ from urllib.parse import quote
 import requests
 
 TEXT = {".yaml", ".yml", ".json", ".md", ".txt"}
-SKIP = (".trash/", ".env", ".app/")
+SKIP = (".trash/", ".env")
 
 
 class CloudStore:

@@ -27,10 +27,6 @@ from ..project import Chapter, Project, init_project, load_yaml, save_yaml
 from ..util import Comic69Error, IMAGE_EXTS, download, image_from_bytes, list_images, slugify
 
 STATIC = Path(__file__).parent / "static"
-UPDATE_SOURCE = "https://github.com/arkclennox/comic69/archive/refs/heads/main.zip"
-LATEST_PYPROJECT = "https://raw.githubusercontent.com/arkclennox/comic69/main/pyproject.toml"
-LATEST_PYPROJECT_API = "https://api.github.com/repos/arkclennox/comic69/contents/pyproject.toml?ref=main"
-RESTART: dict = {}
 AI_NAMES = ("claude-code", "codex", "gemini-cli", "opencode", "anthropic", "openai", "gemini", "custom")
 
 # Settings the UI may read/write in <dir>/.env. Secret ones are never sent back to the browser.
@@ -279,55 +275,6 @@ def build_download(ch: Chapter, lang: str, kind: str) -> tuple[Path, str]:
     return dest, dest.name
 
 
-def _vtuple(v: str) -> tuple:
-    return tuple(int(x) if x.isdigit() else 0 for x in re.split(r"[.+-]", v)[:3])
-
-
-def check_update() -> dict:
-    try:
-        try:  # the API is never stale; raw.githubusercontent.com can lag a few minutes behind a release
-            from ..util import http
-            text = http("GET", LATEST_PYPROJECT_API, timeout=15, headers={"Accept": "application/vnd.github.raw"}).text
-        except Exception:
-            text = requests_get(LATEST_PYPROJECT)
-        m = re.search(r'^version\s*=\s*"([^"]+)"', text, re.M)
-        latest = m.group(1) if m else None
-    except Exception as e:
-        return {"current": __version__, "latest": None, "error": str(e)}
-    return {"current": __version__, "latest": latest, "newer": bool(latest and _vtuple(latest) > _vtuple(__version__))}
-
-
-def requests_get(url: str) -> str:
-    from ..util import http
-
-    return http("GET", url, timeout=15).text
-
-
-def update_self(log) -> str:
-    import subprocess
-    import sys
-
-    src = os.environ.get("COMIC69_SOURCE") or UPDATE_SOURCE
-    for args in (["--force-reinstall", "--no-deps"], []):
-        log("pip install " + " ".join(args) + " comic69")
-        r = subprocess.run([sys.executable, "-m", "pip", "install", "--no-cache-dir", "--disable-pip-version-check", "-q", *args, f"comic69 @ {src}"],
-                           capture_output=True, text=True)
-        if r.returncode != 0:
-            raise Comic69Error("Update failed: " + (r.stderr or r.stdout)[-600:])
-    return "updated"
-
-
-def restart_self() -> None:
-    """Start the updated program in place of this one, with the same options."""
-    import sys
-
-    a = RESTART
-    argv = [sys.executable, "-m", "comic69", "ui", "--dir", a["dir"], "--port", str(a["port"]), "--host", a["host"], "--no-browser"]
-    if a.get("server"):
-        a["server"].server_close()
-    os.execv(sys.executable, argv)
-
-
 # ---------------- actions run as jobs ----------------
 
 
@@ -549,10 +496,6 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
                     from ..providers.agent_cli import detected
                     return {"version": __version__, "dir": str(ws.root), **available(), "targets": sorted(_TARGETS),
                             "auto": {"image": auto_image(), "llm": auto_llm()}, "agents": detected(), "ready": ready()}
-                case ["update"] if m == "GET":
-                    return check_update()
-                case ["update"] if m == "POST":
-                    return {"job": run_job("Update comic69", update_self).id}
                 case ["ai", "status"]:
                     from ..providers import connect, forget_tool_choice
                     forget_tool_choice()  # look again: something may have been installed or signed in
@@ -570,9 +513,6 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
                             return {"job": run_job(f"Install {name}", lambda log: connect.install(name, log)).id}
                         return {"command": connect.open_login(name)}
                     raise Comic69Error("Not found")
-                case ["restart"] if m == "POST":
-                    threading.Timer(0.5, restart_self).start()
-                    return {"ok": True}
                 case ["settings"] if m == "GET":
                     env = ws.read_env()
                     return {k: ({"set": bool(os.environ.get(k))} if secret else {"value": env.get(k, "")}) for k, secret in SETTINGS.items()}
@@ -808,40 +748,20 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
     return H
 
 
-def _take_over(port: int, open_browser: bool) -> bool:
-    """If comic69 already runs on this port (often an older version left open in another window),
-    restart it on the newly installed code instead of starting a second copy on another port."""
+def _already_running(port: int, open_browser: bool) -> bool:
+    """If comic69 already runs on this port, open that one instead of starting a second copy."""
     import json as _json
     import urllib.request
 
-    base = f"http://127.0.0.1:{port}/api/"
-
-    def get_version():
-        try:
-            with urllib.request.urlopen(base + "info", timeout=1.5) as r:
-                return _json.loads(r.read().decode()).get("version")
-        except Exception:
-            return None
-
-    running = get_version()
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/info", timeout=1.5) as r:
+            running = _json.loads(r.read().decode()).get("version")
+    except Exception:
+        return False
     if not running:
         return False
-    if running != __version__:
-        print(f"comic69 {running} is already open; switching it to {__version__}...")
-        try:
-            req = urllib.request.Request(base + "restart", data=b"{}", method="POST",
-                                         headers={"X-Comic69": "1", "Content-Type": "application/json"})
-            urllib.request.urlopen(req, timeout=3).read()
-        except Exception:
-            return False
-        for _ in range(40):
-            time.sleep(0.5)
-            if get_version() == __version__:
-                break
-        else:
-            return False
     url = f"http://127.0.0.1:{port}/"
-    print(f"comic69 {__version__} is running at {url}\nYou can close this window; the app keeps running in the other one.")
+    print(f"comic69 {running} is already running at {url}")
     if open_browser:
         webbrowser.open(url)
     return True
@@ -854,7 +774,7 @@ def serve(directory: str | None = None, port: int = 6969, open_browser: bool = T
     local_only = host in ("127.0.0.1", "localhost")
     if not local_only and not password:
         raise Comic69Error("Set COMIC69_UI_PASSWORD before listening on a public address.")
-    if local_only and _take_over(port, open_browser):
+    if local_only and _already_running(port, open_browser):
         return
     for p in range(port, port + 20 if local_only else port + 1):
         try:
@@ -865,7 +785,6 @@ def serve(directory: str | None = None, port: int = 6969, open_browser: bool = T
     else:
         raise Comic69Error(f"No free port from {port}")
     url = f"http://{'127.0.0.1' if local_only else host}:{srv.server_port}/"
-    RESTART.update(dir=str(ws.root), port=srv.server_port, host=host, server=srv)
     print(f"comic69 UI: {url}\nComics folder: {ws.root}\nPress Ctrl+C to stop.")
     if open_browser:
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()

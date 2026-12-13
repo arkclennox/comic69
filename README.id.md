@@ -23,24 +23,16 @@ lettering, terjemahan, sampai chapter terbit.
 
 ## Cara termudah: aplikasi web (tanpa terminal)
 
-1. Pasang [Python](https://www.python.org/downloads/). Di Windows, centang "Add python.exe to PATH".
-2. Taruh peluncur comic69 di Desktop. Langkah ini cukup sekali:
-   - **Mac**: buka Terminal, tempel
-     `curl -fsSL https://raw.githubusercontent.com/arkclennox/comic69/main/start-mac.command -o ~/Desktop/comic69.command && chmod +x ~/Desktop/comic69.command`
-   - **Windows**: buka PowerShell, tempel
-     `iwr https://raw.githubusercontent.com/arkclennox/comic69/main/start-windows.bat -OutFile "$env:USERPROFILE\Desktop\comic69.bat"`
-   - Atau unduh ZIP repo ini (tombol hijau **Code**) lalu pakai `start-mac.command` / `start-windows.bat` di dalamnya.
-3. Klik dua kali **comic69** di Desktop. Saat pertama kali dijalankan, comic69 dipasang dulu
-   (1 sampai 3 menit), lalu browser terbuka dengan sendirinya.
+1. Pasang [Python](https://www.python.org/downloads/) 3.10+ dan [uv](https://docs.astral.sh/uv/).
+2. Jalankan aplikasinya (saat pertama kali comic69 diunduh dulu, berikutnya selalu memakai versi terbaru):
+   ```bash
+   uvx --from git+https://github.com/arkclennox/comic69 comic69 ui
+   ```
+   Browser terbuka dengan sendirinya. Bisa juga dipasang sekali dengan
+   `pip install "git+https://github.com/arkclennox/comic69"` lalu jalankan `comic69 ui`.
 
-**Pembaruan otomatis:** setiap kali dijalankan, comic69 mengambil versi terbaru dari GitHub. Saat
-aplikasi sedang terbuka, Anda juga bisa memperbarui lewat **Pengaturan → Pembaruan** dengan sekali
-klik. Komik dan pengaturan Anda ada di `~/comic69/` (Windows: `%USERPROFILE%\comic69`) dan tidak
-pernah tersentuh oleh pembaruan.
-
-**Muncul pesan "Apple could not verify..." di Mac?** Itu terjadi pada peluncur yang diunduh lewat
-browser. Pakai perintah Terminal di atas, atau klik **Done**, buka **System Settings → Privacy &
-Security**, lalu klik **Open Anyway**.
+Komik dan pengaturan Anda ada di `~/comic69/` (Windows: `%USERPROFILE%\comic69`); ganti dengan
+`comic69 ui --dir <folder>` atau `COMIC69_HOME`.
 
 Di aplikasi web Anda bisa membuat komik dan karakter, menulis naskah lewat formulir (atau
 dibuatkan draf oleh AI), mengunggah gambar sendiri atau membuat panel dengan AI, melihat

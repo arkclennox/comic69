@@ -43,9 +43,7 @@ uvx --from git+https://github.com/arkclennox/comic69 comic69 mcp
 ```
 
 [`uvx`](https://docs.astral.sh/uv/) downloads comic69 the first time and keeps it up to date, so nothing
-else has to be installed. If comic69 is already installed (`pip install`, or the start-mac / start-windows
-launchers), use the command `comic69 mcp` instead. With the launchers that is
-`~/comic69/.app/bin/comic69 mcp` (Windows: `%USERPROFILE%\comic69\.app\Scripts\comic69.exe mcp`).
+else has to be installed. If comic69 is already installed (`pip install`), use the command `comic69 mcp` instead.
 
 The standard entry, for any agent that uses `mcpServers` JSON (Claude Desktop, Cursor, Gemini CLI, Windsurf...):
 

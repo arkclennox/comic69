@@ -23,24 +23,16 @@ translation and a published chapter, with any AI agent or none at all.
 
 ## Easiest: the web app (no terminal)
 
-1. Install [Python](https://www.python.org/downloads/) (on Windows tick "Add python.exe to PATH").
-2. Put the comic69 launcher on your Desktop, once:
-   - **macOS**: open Terminal and paste
-     `curl -fsSL https://raw.githubusercontent.com/arkclennox/comic69/main/start-mac.command -o ~/Desktop/comic69.command && chmod +x ~/Desktop/comic69.command`
-   - **Windows**: open PowerShell and paste
-     `iwr https://raw.githubusercontent.com/arkclennox/comic69/main/start-windows.bat -OutFile "$env:USERPROFILE\Desktop\comic69.bat"`
-   - Or download this repo as ZIP (green **Code** button) and use `start-mac.command` / `start-windows.bat` from it.
-3. Double-click **comic69** on your Desktop. The first start installs comic69 (1-3 minutes), then
-   your browser opens it.
+1. Install [Python](https://www.python.org/downloads/) 3.10+ and [uv](https://docs.astral.sh/uv/).
+2. Start the app (the first start downloads comic69, later starts fetch the newest version):
+   ```bash
+   uvx --from git+https://github.com/arkclennox/comic69 comic69 ui
+   ```
+   Your browser opens it. Or install it once with `pip install "git+https://github.com/arkclennox/comic69"`
+   and run `comic69 ui`.
 
-**Updates are automatic:** every start fetches the newest comic69 from GitHub, and
-**Settings → Updates** updates a running app with one click. Your comics and settings live in
-`~/comic69/` (Windows: `%USERPROFILE%\comic69`) and are never touched by updates; the app itself is
-installed in `~/comic69/.app`.
-
-**macOS says "Apple could not verify start-mac.command..."?** That happens to launchers downloaded
-in a browser. Use the Terminal command above instead, or click **Done**, open **System Settings →
-Privacy & Security** and click **Open Anyway**.
+Your comics and settings live in `~/comic69/` (Windows: `%USERPROFILE%\comic69`); change it with
+`comic69 ui --dir <folder>` or `COMIC69_HOME`.
 
 In the web app you create comics and characters, write the script with forms (or let AI draft it),
 upload your own drawings or generate panels with AI, preview pages, translate (scripts or finished

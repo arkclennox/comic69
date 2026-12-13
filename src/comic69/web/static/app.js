@@ -93,7 +93,7 @@ const T = {
     "home.own": "Komik dari gambar sendiri", "home.own.d": "Unggah gambar karya Anda, lalu tambahkan balon kata.",
     "home.translate": "Terjemahkan komik", "home.translate.d": "Tempel link atau unggah halaman (gambar, ZIP, CBZ), teksnya diterjemahkan otomatis.",
     "home.export": "Unduh & terbitkan", "home.export.d": "ZIP, CBZ, PDF, atau terbit ke Mangaters dari komik yang ada.",
-    "home.settings": "Pengaturan & kunci API", "home.settings.d": "OpenAI, Gemini, Claude, Replicate, Mangaters, pembaruan.",
+    "home.settings": "Pengaturan & kunci API", "home.settings.d": "OpenAI, Gemini, Claude, Replicate, Mangaters.",
     "home.ai.ph": "Seorang gadis menemukan pedang yang bisa bicara di pasar malam...", "home.ai.hint": "Butuh kunci API AI teks di Pengaturan.",
     "home.own.files": "Gambar karya Anda (satu gambar = satu panel, urut sesuai nama file)", "home.files": "file dipilih", "home.needFiles": "Pilih file gambar dulu.",
     "home.tr.files": "Halaman komik (beberapa gambar, atau satu file ZIP/CBZ)", "home.tr.hint": "Setelah diunggah, klik \"Terjemahkan halaman\". Butuh AI yang bisa membaca gambar.",
@@ -140,9 +140,6 @@ const T = {
     "job.running": "Sedang berjalan", "job.done": "Selesai", "job.error": "Gagal", "close": "Tutup",
     "none": "(tidak ada)", "original": "asli",
     "src.ai": "AI", "src.file": "gambar sendiri", "src.url": "dari URL",
-    "up.title": "Pembaruan", "up.checking": "Memeriksa versi terbaru...", "up.available": "Versi baru {v} tersedia (Anda memakai {c}).",
-    "up.latest": "Anda sudah memakai versi terbaru ({v}).", "up.unknown": "Tidak bisa memeriksa pembaruan (sedang offline?).",
-    "up.now": "Perbarui sekarang", "up.restarting": "Diperbarui. Memuat ulang...",
     "dl.title": "Unduh hasil", "dl.hint": "Simpan halaman jadi ke komputer Anda, tanpa mengirim ke mana pun. Bisa diunggah sendiri ke situs atau aplikasi lain.",
     "dl.zip": "ZIP gambar (PNG)", "dl.zipjpg": "ZIP gambar (JPG, lebih kecil)", "dl.preparing": "Menyiapkan unduhan...",
     "pub.title": "Terbitkan", "tgt.mangaters": "Mangaters (lewat API)", "tgt.folder": "Folder di komputer (publish/)", "tgt.cbz": "File CBZ di folder publish/",
@@ -239,7 +236,7 @@ const T = {
     "home.own": "Comic from my own art", "home.own.d": "Upload your drawings, then add speech balloons.",
     "home.translate": "Translate a finished comic", "home.translate.d": "Paste a link or upload pages (images, ZIP, CBZ); the text is translated automatically.",
     "home.export": "Download & publish", "home.export.d": "ZIP, CBZ, PDF, or publish to Mangaters from an existing comic.",
-    "home.settings": "Settings & API keys", "home.settings.d": "OpenAI, Gemini, Claude, Replicate, Mangaters, updates.",
+    "home.settings": "Settings & API keys", "home.settings.d": "OpenAI, Gemini, Claude, Replicate, Mangaters.",
     "home.ai.ph": "A girl finds a talking sword in the night market...", "home.ai.hint": "Needs a text AI API key in Settings.",
     "home.own.files": "Your artwork (one image = one panel, ordered by file name)", "home.files": "files selected", "home.needFiles": "Choose image files first.",
     "home.tr.files": "Comic pages (several images, or one ZIP/CBZ file)", "home.tr.hint": "After uploading, click \"Translate pages\". Needs an AI that can read images.",
@@ -286,9 +283,6 @@ const T = {
     "job.running": "Running", "job.done": "Done", "job.error": "Failed", "close": "Close",
     "none": "(none)", "original": "original",
     "src.ai": "AI", "src.file": "own image", "src.url": "from URL",
-    "up.title": "Updates", "up.checking": "Checking for the latest version...", "up.available": "Version {v} is available (you have {c}).",
-    "up.latest": "You have the latest version ({v}).", "up.unknown": "Could not check for updates (offline?).",
-    "up.now": "Update now", "up.restarting": "Updated. Reloading...",
     "dl.title": "Download", "dl.hint": "Save the finished pages to your computer without sending them anywhere. Upload them yourself to any site or app.",
     "dl.zip": "ZIP of images (PNG)", "dl.zipjpg": "ZIP of images (JPG, smaller)", "dl.preparing": "Preparing download...",
     "pub.title": "Publish", "tgt.mangaters": "Mangaters (via API)", "tgt.folder": "Folder on this computer (publish/)", "tgt.cbz": "CBZ file in publish/",
@@ -470,9 +464,9 @@ async function route() {
 window.addEventListener("hashchange", () => { document.body.classList.remove("menu-open"); route(); });
 document.getElementById("menuBtn").onclick = () => document.body.classList.toggle("menu-open");
 document.getElementById("langToggle").onclick = () => { LANG = LANG === "id" ? "en" : "id"; localStorage.setItem("c69lang", LANG); route(); };
-// A newer comic69 started (after an update): reload so the page matches it.
+// Back to the tab: refresh what the side menu shows (an AI tool may have been signed in meanwhile).
 window.addEventListener("focus", async () => {
-  try { const i = await api("GET", "info"); if (INFO.version && i.version !== INFO.version) location.reload(); else { INFO = i; drawSide(document.querySelector("[data-nav].on")?.dataset.nav); } } catch (e) { /* offline */ }
+  try { INFO = await api("GET", "info"); drawSide(document.querySelector("[data-nav].on")?.dataset.nav); } catch (e) { /* offline */ }
 });
 
 // ---------------- home: an entrance to every feature ----------------
@@ -1082,25 +1076,6 @@ function tabPublish({ slug, num, P, C, body }) {
 }
 
 // ---------------- settings ----------------
-function updateCard() {
-  const card = el("div", { class: "card" }, el("h2", {}, t("up.title")), el("p", { class: "muted" }, t("up.checking")));
-  api("GET", "update").then((u) => {
-    const status = u.newer ? el("p", {}, "✨ " + t("up.available").replace("{v}", u.latest).replace("{c}", u.current))
-      : u.latest ? el("p", { class: "muted" }, t("up.latest").replace("{v}", u.current)) : el("p", { class: "muted" }, t("up.unknown"));
-    const btn = el("button", { class: u.newer ? "" : "ghost", onclick: safe(async () => {
-      btn.disabled = true;
-      const { job } = await api("POST", "update");
-      watchJob(job, async () => {
-        await api("POST", "restart");
-        toast(t("up.restarting"));
-        setTimeout(() => location.reload(), 3500);
-      }, t("up.title"));
-    }) }, t("up.now"));
-    card.replaceChildren(el("h2", {}, t("up.title")), status, btn);
-  });
-  return card;
-}
-
 async function viewSettings() {
   const S = await api("GET", "settings");
   const inputs = {};
@@ -1113,7 +1088,7 @@ async function viewSettings() {
     const first = auto && !S[k].value ? `${t("prov.auto")}: ${plabel(auto)}` : t("prov.auto");
     return field(label, (inputs[k] = select([["", first], ...opts], S[k].value)));
   };
-  $app().replaceChildren(el("h1", {}, t("set.title")), updateCard(), el("div", { class: "hint" }, t("set.hint"), el("br"), t("set.folder") + ": ", el("code", {}, INFO.dir || "")),
+  $app().replaceChildren(el("h1", {}, t("set.title")), el("div", { class: "hint" }, t("set.hint"), el("br"), t("set.folder") + ": ", el("code", {}, INFO.dir || "")),
     el("a", { class: "ai-now " + ((INFO.auto || {}).llm ? "on" : "off"), href: "#/ai", style: "color:var(--text)" }, el("span", { class: "big" }, "🤖"),
       el("div", { class: "grow" }, el("b", {}, t("nav.ai")), el("div", { class: "small muted" }, (INFO.auto || {}).llm ? plabel(INFO.auto.llm) : t("ai.now.off"))), el("span", {}, "→")),
     el("div", { class: "card" }, el("h2", {}, t("set.mangaters")), el("div", { class: "fields" },
