@@ -29,6 +29,7 @@ def test_auto_install_runs_pip_once(monkeypatch, tmp_path):
         return types.SimpleNamespace(returncode=0, stdout="", stderr="")
 
     monkeypatch.setattr(autoinstall.subprocess, "run", fake_run)
+    monkeypatch.setattr(autoinstall, "_has_pip", lambda: True)  # this test's own venv may have no pip (uv)
     monkeypatch.setenv("COMIC69_CACHE", str(tmp_path))
     (tmp_path / "detector-v4-s_int8.onnx").write_bytes(b"x")
     detector_local.ensure_ready(log=lambda m: None)

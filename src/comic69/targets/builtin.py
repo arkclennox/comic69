@@ -2,12 +2,15 @@ from __future__ import annotations
 
 import json
 import mimetypes
+import re
 import shutil
+import warnings
 import zipfile
 from pathlib import Path
+from urllib.parse import quote
 from xml.sax.saxutils import escape
 
-from ..util import Comic69Error, env, http
+from ..util import Comic69Error, env, http, slugify
 from . import register_target
 
 
@@ -50,12 +53,17 @@ class Mangaters:
     name = "mangaters"
 
     def _api(self, options):
-        base = (options.get("url") or env("MANGATERS_URL", required=True)).rstrip("/")
-        key = options.get("api_key") or env("MANGATERS_API_KEY", required=True)
+        # Only from the environment: comic.yaml can come from someone else, and a url there would
+        # send the key to their server.
+        if options.get("url") or options.get("api_key"):
+            warnings.warn("publish.url / publish.api_key in comic.yaml are ignored; set MANGATERS_URL and "
+                          "MANGATERS_API_KEY in the environment instead.", stacklevel=2)
+        base = env("MANGATERS_URL", required=True).rstrip("/")
+        key = env("MANGATERS_API_KEY", required=True)
         return f"{base}/api/v1", {"Authorization": f"Bearer {key}"}
 
     def publish(self, *, project, chapter, lang, pages, options, log=print):
-        cid = options.get("comic_id") or comic_id(project, lang)
+        cid = str(options.get("comic_id") or comic_id(project, lang))
         meta = comic_meta(project, lang)
         number = chapter.data.get("number")
         if options.get("dry_run"):
@@ -63,9 +71,10 @@ class Mangaters:
             log(f"[dry-run] chapter {number} '{chapter_title(chapter, lang)}' with {len(pages)} page(s): {', '.join(p.name for p in pages)}")
             return f"(dry run) {cid} chapter {number}"
         api, auth = self._api(options)
+        c, n = quote(cid, safe=""), quote(str(number), safe="")
 
-        r = http("GET", f"{api}/comics?q={cid}", headers=auth).json()
-        exists = any(c.get("id") == cid for c in r.get("comics", []))
+        r = http("GET", f"{api}/comics", params={"q": cid}, headers=auth).json()
+        exists = any(x.get("id") == cid for x in r.get("comics", []))
         if not exists:
             log(f"creating comic {cid}")
             http("POST", f"{api}/comics", headers=auth, json={"id": cid, **meta})
@@ -73,31 +82,31 @@ class Mangaters:
             if cover and cover.exists():
                 options = {**options, "cover": True}
         elif options.get("update_meta"):
-            http("PATCH", f"{api}/comics/{cid}", headers=auth, json=meta)
+            http("PATCH", f"{api}/comics/{c}", headers=auth, json=meta)
         if options.get("cover"):
             cover = project.resolve(project.data.get("cover"))
             if cover and cover.exists():
                 log("uploading cover")
-                self._put_image(f"{api}/comics/{cid}/cover", auth, cover)
+                self._put_image(f"{api}/comics/{c}/cover", auth, cover)
 
         body = {"number": number, "title": chapter_title(chapter, lang)}
         if options.get("replace"):
             body["replace"] = True
         try:
-            http("POST", f"{api}/comics/{cid}/chapters", headers=auth, json=body)
+            http("POST", f"{api}/comics/{c}/chapters", headers=auth, json=body)
         except Comic69Error as e:
             if "409" in str(e):
                 raise Comic69Error(f"Chapter {number} already exists on {cid}. Use --replace to overwrite it.")
             raise
         for i, p in enumerate(pages):
             log(f"page {i + 1}/{len(pages)}")
-            self._put_image(f"{api}/comics/{cid}/chapters/{number}/pages/{i}", auth, p)
+            self._put_image(f"{api}/comics/{c}/chapters/{n}/pages/{i}", auth, p)
         if options.get("draft"):
-            return f"{api}/comics/{cid}/chapters/{number} (draft)"
-        res = http("POST", f"{api}/comics/{cid}/chapters/{number}/publish", headers=auth, json={"pages": len(pages)}).json()
+            return f"{api}/comics/{c}/chapters/{n} (draft)"
+        res = http("POST", f"{api}/comics/{c}/chapters/{n}/publish", headers=auth, json={"pages": len(pages)}).json()
         log(f"published: {res}")
-        comic = http("GET", f"{api}/comics/{cid}", headers=auth).json()
-        return comic.get("url") or f"{api}/comics/{cid}"
+        comic = http("GET", f"{api}/comics/{c}", headers=auth).json()
+        return comic.get("url") or f"{api}/comics/{c}"
 
     @staticmethod
     def _put_image(url, auth, path: Path):
@@ -107,18 +116,49 @@ class Mangaters:
         http("PUT", url, headers={**auth, "Content-Type": ctype}, data=path.read_bytes())
 
 
+MARKER = ".comic69-publish"
+
+
+def _safe(name: str) -> str:
+    """One path segment: letters, digits, '.', '_', '-' only, never '.' or '..'."""
+    t = re.sub(r"[^\w.-]+", "-", str(name), flags=re.ASCII).strip(".-")
+    return t or slugify(str(name))
+
+
+def _old_publish(dest: Path, cid: str) -> bool:
+    """A folder an older comic69 published (before the marker file): its metadata.json names this comic."""
+    try:
+        meta = json.loads((dest / "metadata.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(meta, dict) and meta.get("id") == cid and all(f.is_file() for f in dest.iterdir())
+
+
+def _base_dir(project, options) -> Path:
+    """publish.path (or --out); a relative one is inside the comic folder. Default: <comic>/publish."""
+    raw = options.get("path")
+    if not raw:
+        return project.root / "publish"
+    p = Path(str(raw)).expanduser()
+    return (p if p.is_absolute() else project.root / p).resolve()
+
+
 class Folder:
     """Copy pages + metadata.json into a folder (default: ./publish/<comic>/<chapter>)."""
 
     name = "folder"
 
     def publish(self, *, project, chapter, lang, pages, options, log=print):
-        cid = comic_id(project, lang)
-        base = Path(options.get("path") or project.root / "publish")
-        dest = base / cid / f"chapter-{chapter.dir.name}"
+        cid = _safe(comic_id(project, lang))
+        base = _base_dir(project, options)
+        dest = base / cid / f"chapter-{_safe(chapter.dir.name)}"
         if dest.exists():
+            # only ever replace a folder this target made itself
+            if not ((dest / MARKER).is_file() or _old_publish(dest, cid)):
+                raise Comic69Error(f"{dest} already exists and was not made by comic69; move it away or choose another publish path.")
             shutil.rmtree(dest)
         dest.mkdir(parents=True)
+        (dest / MARKER).write_text("made by comic69 publish --target folder; replaced on the next publish\n", encoding="utf-8")
         for p in pages:
             shutil.copy2(p, dest / p.name)
         meta = {**comic_meta(project, lang), "id": cid, "chapter": chapter.data.get("number"), "chapter_title": chapter_title(chapter, lang), "language": lang, "pages": [p.name for p in pages]}
@@ -132,10 +172,10 @@ class CBZ:
     name = "cbz"
 
     def publish(self, *, project, chapter, lang, pages, options, log=print):
-        cid = comic_id(project, lang)
-        base = Path(options.get("path") or project.root / "publish")
+        cid = _safe(comic_id(project, lang))
+        base = _base_dir(project, options)
         base.mkdir(parents=True, exist_ok=True)
-        dest = base / f"{cid}-ch{chapter.dir.name}.cbz"
+        dest = base / f"{cid}-ch{_safe(chapter.dir.name)}.cbz"
         meta = comic_meta(project, lang)
         info = (
             '<?xml version="1.0" encoding="utf-8"?>\n<ComicInfo>\n'

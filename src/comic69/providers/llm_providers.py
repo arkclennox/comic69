@@ -5,7 +5,7 @@ import os
 import shlex
 import subprocess
 
-from ..util import Comic69Error, b64_image, env, http
+from ..util import Comic69Error, b64_image, command_timeout, env, http
 from . import register_llm
 from .base import LLMProvider, record_usage
 
@@ -148,7 +148,13 @@ class Command(LLMProvider):
         text = (system + "\n\n" if system else "") + prompt
         if images and "{images}" not in tmpl:
             text += "\n\nImages: " + " ".join(str(p) for p in images)
-        res = subprocess.run(args, input=text, capture_output=True, text=True, env=os.environ)
+        limit = command_timeout()
+        try:
+            res = subprocess.run(args, input=text, capture_output=True, text=True, env=os.environ, timeout=limit)
+        except subprocess.TimeoutExpired:
+            raise Comic69Error(f"LLM command took longer than {limit:g} seconds (COMIC69_CMD_TIMEOUT)") from None
+        except OSError as e:
+            raise Comic69Error(f"LLM command could not start: {e}") from None
         if res.returncode != 0:
             raise Comic69Error(f"LLM command failed ({res.returncode}): {res.stderr[-800:]}")
         return res.stdout

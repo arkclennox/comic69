@@ -26,6 +26,21 @@ from .base import LLMProvider, record_usage
 
 TIMEOUT = 900
 
+# comic69's own secrets never go to an agent: a prompt injected through a comic page could make it print
+# or send them, and with ANTHROPIC_API_KEY set Claude Code bills that key instead of the person's plan.
+SECRET_VARS = {"OPENAI_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "ANTHROPIC_API_KEY", "REPLICATE_API_TOKEN",
+               "MANGATERS_API_KEY"}
+_SECRET_WORDS = re.compile(r"KEY|TOKEN|PASSWORD|SECRET|CREDENTIAL", re.I)
+
+
+def child_env(exe: str, extra: dict[str, str] | None = None) -> dict[str, str]:
+    """The environment for an agent CLI: ours minus comic69's secrets, with the program's folder on PATH."""
+    out = {k: v for k, v in os.environ.items()
+           if k not in SECRET_VARS and not (k.startswith("COMIC69_") and _SECRET_WORDS.search(k))}
+    out["PATH"] = str(Path(exe).parent) + os.pathsep + out.get("PATH", "")  # node-based tools need `node` beside them
+    out.update(extra or {})
+    return out
+
 
 class AgentCLI(LLMProvider):
     name = ""
@@ -52,6 +67,10 @@ class AgentCLI(LLMProvider):
         """Return (arguments, stdin text)."""
         raise NotImplementedError
 
+    def extra_env(self, workdir: str) -> dict[str, str]:
+        """Variables this tool needs on top of child_env (its lock-down settings)."""
+        return {}
+
     def complete(self, prompt, *, system="", images=None):
         exe = self.binary()
         if not exe:
@@ -66,8 +85,7 @@ class AgentCLI(LLMProvider):
             out = Path(tmp) / "answer.txt"
             args, stdin = self.argv(exe, text, names, out)
             try:
-                run_env = dict(os.environ)  # node-based tools need `node`, which sits beside them
-                run_env["PATH"] = str(Path(exe).parent) + os.pathsep + run_env.get("PATH", "")
+                run_env = child_env(exe, self.extra_env(tmp))
                 res = subprocess.run(args, input=stdin, capture_output=True, text=True, cwd=tmp, env=run_env,
                                      timeout=TIMEOUT, encoding="utf-8", errors="replace")
             except subprocess.TimeoutExpired:
@@ -81,6 +99,8 @@ class AgentCLI(LLMProvider):
 
 
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+# what CLIs print for a flag they don't know (commander: "error: unknown option '--x'", clap: "unexpected argument")
+_UNKNOWN_FLAG = re.compile(r"unknown (option|flag|argument)|unexpected argument|unrecognized (option|flag|argument)", re.I)
 # warnings about the person's own settings for other projects: not the reason a call failed
 _NOISE = re.compile(r"^(Permission (allow|deny|ask) rule|Settings? (file|warning)|Warning:)", re.I)
 _LOGIN = re.compile(r"not (logged|signed) in|please (run )?/?login|log ?in again|authenticat|invalid api key|unauthori[sz]ed|oauth token", re.I)
@@ -174,15 +194,16 @@ class ClaudeCode(AgentCLI):
             content.append({"type": "image", "source": {"type": "base64", "media_type": mime, "data": data}})
         msg = _json.dumps({"type": "user", "message": {"role": "user", "content": content}})
         with tempfile.TemporaryDirectory(prefix="comic69-ai-") as tmp:
-            run_env = dict(os.environ)
-            run_env["PATH"] = str(Path(exe).parent) + os.pathsep + run_env.get("PATH", "")
+            run_env = child_env(exe)
             try:
                 res = subprocess.run(self.lean_args(exe, system), input=msg + "\n", capture_output=True, text=True,
                                      cwd=tmp, env=run_env, timeout=TIMEOUT, encoding="utf-8", errors="replace")
             except subprocess.TimeoutExpired:
                 raise Comic69Error(f"{self.program} took longer than {TIMEOUT // 60} minutes") from None
-        if res.returncode != 0 and re.search(r"unknown option|unexpected argument|requires", res.stderr or "", re.I):
-            return super().complete(prompt, system=system, images=images)  # an older Claude Code: plain mode
+        if res.returncode != 0 and _UNKNOWN_FLAG.search(res.stderr or ""):
+            # an older Claude Code without the lean flags: plain mode (keeps --strict-mcp-config unless that is the unknown one)
+            self._strict_mcp = "strict-mcp-config" not in (res.stderr or "")
+            return super().complete(prompt, system=system, images=images)
         result = None
         for line in (res.stdout or "").splitlines():
             if line.startswith("{") and '"type":"result"' in line.replace(" ", ""):
@@ -204,8 +225,12 @@ class ClaudeCode(AgentCLI):
             prompt += "\n\nThe images are these files in the current folder (open them with the Read tool): " + ", ".join(images)
         # --setting-sources project: ignore the person's own ~/.claude settings (rules made for other
         # projects can stop the call); the empty work folder has no project settings.
-        args = [exe, "-p", "--setting-sources", "project", "--output-format", "text", "--allowedTools", "Read",
-                "--disallowedTools", "Bash", "Edit", "Write", "WebFetch", "WebSearch", "--model", self.model()]
+        # Read(./**): only files in the empty work folder (the prompt's images), nothing else on the disk.
+        args = [exe, "-p", "--setting-sources", "project", "--output-format", "text", "--allowedTools", "Read(./**)",
+                "--disallowedTools", "Bash", "Edit", "Write", "NotebookEdit", "WebFetch", "WebSearch", "Glob", "Grep", "Task",
+                "--model", self.model()]
+        if getattr(self, "_strict_mcp", True):
+            args.insert(2, "--strict-mcp-config")  # no MCP servers from the person's own config
         return args, prompt
 
 
@@ -215,7 +240,9 @@ class Codex(AgentCLI):
     install_hint = "Install the Codex CLI and sign in once: https://developers.openai.com/codex"
 
     def argv(self, exe, prompt, images, out):
-        args = [exe, "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", "-o", str(out)]
+        # read-only sandbox; `-c mcp_servers={}` replaces the person's MCP servers from ~/.codex/config.toml
+        args = [exe, "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only", "-c", "mcp_servers={}",
+                "-o", str(out)]
         for n in images:
             args += ["-i", n]
         if self.model():
@@ -237,14 +264,43 @@ class GeminiCLI(AgentCLI):
 
 
 class OpenCode(AgentCLI):
-    """OpenCode (`opencode run`), with whatever provider/plan you set up in OpenCode."""
+    """OpenCode 2 (`opencode run`), with whatever provider/plan you set up in OpenCode.
+
+    Locked down: a private server (--standalone; the shared background service would not see our
+    settings), a comic69 agent that may use no tool except reading the files handed to it, and every
+    MCP server from the person's config switched off. The settings go in through OPENCODE_CONFIG_CONTENT,
+    which OpenCode layers over the person's own config (so their providers and sign-ins still work).
+    """
     name, program, env_prefix = "opencode", "opencode", "OPENCODE"
     install_hint = "Install OpenCode and connect a provider once: https://opencode.ai"
+    AGENT = "comic69"
+
+    def lock_config(self, workdir: str) -> dict:
+        deny_all = [{"action": "*", "resource": "*", "effect": "deny"}]
+        # the prompt and images are attached from the work folder; reading there is all it may do
+        allow_work = [{"action": "read", "resource": f"{workdir}/*", "effect": "allow"},
+                      {"action": "read", "resource": f"{os.path.realpath(workdir)}/*", "effect": "allow"}]
+        hard = [{"action": "tool.use", "resource": f"{t}:*", "effect": "deny"}
+                for t in ("shell", "edit", "webfetch", "websearch", "subagent", "skill", "external_directory", "execute")]
+        return {
+            "permissions": deny_all + allow_work,
+            "agents": {self.AGENT: {"description": "comic69 text task, no tools", "mode": "primary",
+                                    "permissions": deny_all + allow_work}},
+            "default_agent": self.AGENT,
+            "policies": [{"action": "mcp.use", "resource": "*", "effect": "deny"}, *hard],
+        }
+
+    def extra_env(self, workdir: str) -> dict[str, str]:
+        import json as _json
+
+        return {"OPENCODE_CONFIG_CONTENT": _json.dumps(self.lock_config(workdir)),
+                "OPENCODE_DISABLE_PROJECT_CONFIG": "1", "OPENCODE_DISABLE_CLAUDE_CODE": "1",
+                "OPENCODE_DISABLE_AUTOUPDATE": "1"}
 
     def argv(self, exe, prompt, images, out):
         # The prompt goes in as a file, so long scripts are fine on every OS.
         (out.parent / "prompt.md").write_text(prompt, encoding="utf-8")
-        args = [exe, "run", "-f", "prompt.md"]
+        args = [exe, "run", "--standalone", "--archived", "--agent", self.AGENT, "-f", "prompt.md"]
         for n in images:
             args += ["-f", n]
         if self.model():

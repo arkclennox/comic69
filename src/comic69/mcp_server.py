@@ -33,6 +33,9 @@ PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 PART_H = 1400      # tall webtoon pages are shown in parts about this tall
 OVERLAP = 120      # parts overlap so no balloon is only half visible
 MAX_W = 1000       # wider pages are shown scaled down
+MAX_BODY = 50 * 1024 * 1024   # one HTTP request (base64 uploads included)
+LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
+LINK_HOURS = 24    # export download links stop working after this long (COMIC69_LINK_HOURS)
 
 INSTRUCTIONS = """comic69 makes, translates and publishes comics. YOU are the AI: comic69 never calls another AI and
 needs no API key. You read, translate and write; comic69 handles images, lettering, files and publishing.
@@ -54,7 +57,8 @@ Make a new comic: create_comic -> set_script (you write pages, panels, balloons)
  panel_prompts, then make each picture with your own image tool or use the person's drawings: set_panel_image ->
  render -> read_page to check. Other languages: set_translation (balloon id -> text), then render(lang).
 
-Publishing (publish, mangaters_update_comic) is visible to readers: run publish(dry_run=true) and get the person's OK first.
+Publishing (publish, mangaters_update_comic) is visible to readers: run publish(dry_run=true), show the person what
+would be sent and get their OK. Only then call it again with confirmed=true; comic69 refuses without it.
 Only translate or republish other people's comics with their permission."""
 
 
@@ -71,6 +75,8 @@ CHAPTER = {"type": "number", "description": "Chapter number, e.g. 1 or 10.5."}
 PAGE = {"type": "integer", "description": "Page number, from 1."}
 PART = {"type": "integer", "description": "Part of a tall page, from 1 (read_page says how many parts a page has)."}
 LANG = _s("Language code, e.g. id, en, ja, ko, zh.")
+CONFIRMED = {"type": "boolean", "description": "true only after the person has seen what will change and said yes in the chat. "
+                                               "Without it comic69 refuses and you must ask them first."}
 RO = {"readOnlyHint": True}
 
 TOOLS: list[dict] = [
@@ -132,19 +138,20 @@ TOOLS: list[dict] = [
      "inputSchema": _obj({"comic": COMIC, "chapter": CHAPTER, "lang": LANG}, ["comic", "chapter"])},
     {"name": "export", "description": "Save a chapter as one file to open or share: cbz (comic reader apps), pdf, or zip of images. Returns the file path.",
      "inputSchema": _obj({"comic": COMIC, "chapter": CHAPTER, "lang": LANG, "as": _s("cbz, pdf or zip (default cbz).", enum=["cbz", "pdf", "zip"])}, ["comic", "chapter"])},
-    {"name": "publish", "description": "Publish a chapter to the person's Mangaters site (or folder/cbz). VISIBLE TO READERS: run with dry_run=true first and get the person's OK. Background job.",
+    {"name": "publish", "description": "Publish a chapter to the person's Mangaters site (or folder/cbz). VISIBLE TO READERS: run with dry_run=true first, show the person, and only after they say yes call it with confirmed=true (refused otherwise). Background job.",
      "inputSchema": _obj({
          "comic": COMIC, "chapter": CHAPTER, "lang": _s("Which language edition (default the original)."),
          "target": _s("mangaters (default), folder or cbz."), "dry_run": {"type": "boolean", "description": "Only show what would be sent."},
          "replace": {"type": "boolean", "description": "Replace the chapter if it is already there."},
          "draft": {"type": "boolean", "description": "Upload but keep hidden."}, "cover": {"type": "boolean", "description": "Upload the cover too."},
-         "update_meta": {"type": "boolean", "description": "Also update title, synopsis and genres there."}}, ["comic", "chapter"])},
+         "update_meta": {"type": "boolean", "description": "Also update title, synopsis and genres there."},
+         "confirmed": CONFIRMED}, ["comic", "chapter"])},
     {"name": "job_status", "description": "Progress of a background job. Waits up to `wait` seconds (default 25) for it to finish; call again while status is running.",
      "inputSchema": _obj({"job": _s("Job id."), "wait": {"type": "number", "description": "Seconds to wait, 0-50."}}, ["job"]), "annotations": RO},
     {"name": "mangaters_comics", "description": "Comics on the person's Mangaters site (hidden ones too), or one comic with its chapters when `id` is given.",
      "inputSchema": _obj({"id": _s("Comic id (slug) on Mangaters (optional)."), "q": _s("Search text (optional).")}), "annotations": RO},
-    {"name": "mangaters_update_comic", "description": "Change a comic's details on Mangaters: title, alt, type (Manhwa|Manga|Manhua), status (Ongoing|Completed), author, artist, rating (0-10), genres, synopsis, published (false hides it). Visible to readers: confirm with the person first.",
-     "inputSchema": _obj({"id": _s("Comic id (slug) on Mangaters."), "fields": {"type": "object"}}, ["id", "fields"])},
+    {"name": "mangaters_update_comic", "description": "Change a comic's details on Mangaters: title, alt, type (Manhwa|Manga|Manhua), status (Ongoing|Completed), author, artist, rating (0-10), genres, synopsis, published (false hides it). Visible to readers: show the person the change, and only after they say yes call it with confirmed=true (refused otherwise).",
+     "inputSchema": _obj({"id": _s("Comic id (slug) on Mangaters."), "fields": {"type": "object"}, "confirmed": CONFIRMED}, ["id", "fields", "confirmed"])},
 ]
 TOOL_NAMES = {t["name"] for t in TOOLS}
 
@@ -259,9 +266,14 @@ class Server:
         return {"job": j.id, "status": "running", "next": f"call job_status with job={j.id}"}
 
     def originals(self, ch) -> list[Path]:
-        return [p for *_, pn in ch.panels() if (p := ch.panel_path(pn)) and p.exists()]
+        from .web.server import panel_file
+
+        return [p for *_, pn in ch.panels() if (p := panel_file(ch, pn)) and p.exists()]
 
     def page_file(self, ch, page: int, lang: str | None) -> Path:
+        from .project import check_lang
+
+        lang = check_lang(lang) if lang else None
         if ch.data.get("kind") == "images":
             pages = self.originals(ch)
             if lang and lang != ch.language:
@@ -319,8 +331,14 @@ class Server:
 
         self.store.flush()
         key = Path(path).resolve().relative_to(self.ws.root.resolve()).as_posix()
-        sig = hmac.new(token.encode(), key.encode(), hashlib.sha256).hexdigest()[:32]
-        return f"{base.rstrip('/')}/file/{quote(key)}?sig={sig}"
+        try:
+            hours = float(os.environ.get("COMIC69_LINK_HOURS") or LINK_HOURS)
+        except ValueError:
+            hours = LINK_HOURS
+        exp = int(time.time() + max(0.1, hours) * 3600)
+        # the Worker checks the same HMAC over "<key>\n<exp>" and refuses the link after exp
+        sig = hmac.new(token.encode(), f"{key}\n{exp}".encode(), hashlib.sha256).hexdigest()[:32]
+        return f"{base.rstrip('/')}/file/{quote(key)}?exp={exp}&sig={sig}"
 
     # -- comics --
     def t_list_comics(self, a):
@@ -339,7 +357,7 @@ class Server:
                 "number": ch.data.get("number"), "title": ch.data.get("title", ""),
                 "kind": "finished pages" if ch.data.get("kind") == "images" else "script",
                 "pages": len(ch.pages()), "panels": len(panels),
-                "panels_with_image": sum(1 for *_, pn in panels if (pp := ch.panel_path(pn)) and pp.exists()),
+                "panels_with_image": len(self.originals(ch)),
                 "languages": sorted(out_langs | {ch.language}),
             })
         return {"slug": p.root.name, "folder": str(p.root), "comic": p.data, "chapters": chapters}
@@ -365,18 +383,15 @@ class Server:
 
     # -- finished pages --
     def t_add_pages(self, a):
+        from .project import check_lang
         from .util import IMAGE_EXTS
-        from .web.server import add_pages, run_job, unzip_images
+        from .web.server import add_pages, chapter_lock, reload_chapter, run_job, unzip_images
 
         if self.remote and a.get("files"):
             raise Comic69Error("This comic69 runs on a server: give links, or the images themselves in `uploads`, instead of file paths")
+        if a.get("language"):
+            check_lang(str(a["language"]))
         ch = self.chapter(a, create=True, kind="images")
-        ch.data["kind"] = "images"
-        for k in ("language", "title"):
-            if a.get(k):
-                ch.data[k] = a[k]
-        if a.get("replace"):
-            ch.data["pages"] = []
         files: list[tuple[str, bytes]] = []
         for f in a.get("files") or []:
             p = Path(f).expanduser()
@@ -402,10 +417,16 @@ class Server:
                 files.append((Path(name).name, data))
             else:
                 raise Comic69Error(f"uploads: {name} is not an image or zip")
-        if files:
-            add_pages(ch, files)
-        else:
-            ch.save()
+        with chapter_lock(ch):  # start from what is on disk now: a links job may have just added pages
+            ch = reload_chapter(ch)
+            ch.data["kind"] = "images"
+            for k in ("language", "title"):
+                if a.get(k):
+                    ch.data[k] = a[k]
+            if files or a.get("replace"):
+                add_pages(ch, files, replace=bool(a.get("replace")))
+            else:
+                ch.save()
         out = {"comic": ch.project.root.name, "chapter": ch.data.get("number"), "added": len(files), "pages": len(ch.pages())}
         links = [str(x).strip() for x in (a.get("links") or []) if str(x).strip()]
         if links:
@@ -451,7 +472,7 @@ class Server:
 
         ch = self.chapter(a)
         n = int(a.get("page") or 1)
-        lang = a.get("lang") or None
+        lang = str(a.get("lang") or "").strip() or None
         if lang == ch.language:
             lang = None
         img = self.page_file(ch, n, lang)
@@ -491,6 +512,8 @@ class Server:
     def t_letter_page(self, a):
         from PIL import Image
 
+        from .lettering import resolve_font
+        from .project import check_lang
         from .translate import typeset_page
 
         ch = self.chapter(a)
@@ -499,6 +522,7 @@ class Server:
         lang = str(a.get("lang") or "").strip()
         if not lang or lang == ch.language:
             raise Comic69Error("Give `lang`: the language of your translation (not the original's)")
+        lang = check_lang(lang)
         n, k = int(a.get("page") or 1), int(a.get("part") or 1)
         originals = self.originals(ch)
         img = self.page_file(ch, n, None)
@@ -537,7 +561,7 @@ class Server:
                                 "text": r.get("text", ""), "translation": text, "part": k})
 
         with self.lock:
-            work = ch.dir / "work" / lang
+            work = ch.work_dir(lang)
             work.mkdir(parents=True, exist_ok=True)
             jf = work / f"{img.stem}.json"
             data = json.loads(jf.read_text(encoding="utf-8")) if jf.exists() else {"regions": []}
@@ -556,7 +580,7 @@ class Server:
             for old in out.glob(f"{img.stem}.*"):
                 old.unlink()
             proj = ch.project
-            font = (proj.data.get("fonts", {}) or {}).get(lang)
+            font = resolve_font((proj.data.get("fonts", {}) or {}).get(lang), proj.root)
             upper = bool(a.get("uppercase", proj.data.get("uppercase", False)))
             dest = typeset_page(img, data["regions"], out / f"{img.stem}.png", font, lang, upper)
 
@@ -583,17 +607,29 @@ class Server:
             sc = yaml.safe_load(sc)
         if not isinstance(sc, dict) or not isinstance(sc.get("pages"), list):
             raise Comic69Error("`script` must be an object with a `pages` list")
+        from .project import check_id
+        from .web.server import chapter_lock, panel_file, reload_chapter
+
         ch = self.chapter(a, create=True)
-        old = {pn.get("id"): pn for *_, pn in ch.panels()}
-        for page in sc["pages"]:
-            for pn in page.get("panels", []) or []:
-                prev = old.get(pn.get("id"))
-                if prev and prev.get("image") and not pn.get("image"):
-                    pn["image"] = prev["image"]
-        number = ch.data.get("number")
-        ch.data = {**{k: v for k, v in ch.data.items() if k not in ("pages", "kind")}, **sc, "number": number}
-        ch.ensure_ids()
-        ch.save()
+        with chapter_lock(ch):
+            ch = reload_chapter(ch)
+            old = {pn.get("id"): pn for *_, pn in ch.panels()}
+            for page in sc["pages"]:
+                if not isinstance(page, dict):
+                    raise Comic69Error("Each page in `script.pages` must be an object")
+                for pn in page.get("panels", []) or []:
+                    if not isinstance(pn, dict):
+                        raise Comic69Error("Each panel must be an object")
+                    prev = old.get(pn.get("id"))
+                    if prev and prev.get("image") and not pn.get("image"):
+                        pn["image"] = prev["image"]
+            number = ch.data.get("number")
+            ch.data = {**{k: v for k, v in ch.data.items() if k not in ("pages", "kind")}, **sc, "number": number}
+            ch.ensure_ids()
+            for *_, pn in ch.panels():  # ids become file names and images are paths: both must stay in the chapter
+                check_id(str(pn.get("id")), "panel id")
+                panel_file(ch, pn)
+            ch.save()
         return {"comic": ch.project.root.name, "chapter": number, "pages": len(ch.pages()),
                 "panels": [pn["id"] for *_, pn in ch.panels()],
                 "balloons": {b["id"]: b.get("text", "") for b in ch.balloons()}, "file": str(ch.file)}
@@ -605,14 +641,13 @@ class Server:
         return "See https://github.com/arkclennox/comic69/blob/main/docs/script-format.md"
 
     def t_set_translation(self, a):
-        import re
-
-        from .project import load_yaml, save_yaml
+        from .project import check_lang, load_yaml, save_yaml
 
         ch = self.chapter(a)
-        lang = str(a.get("lang") or "")
-        if not re.fullmatch(r"[A-Za-z-]{2,8}", lang) or lang == ch.language:
+        lang = str(a.get("lang") or "").strip()
+        if not lang or lang == ch.language:
             raise Comic69Error("Give `lang`: a language code other than the original's")
+        lang = check_lang(lang)
         if ch.ensure_ids():
             ch.save()
         ids = {b["id"] for b in ch.balloons()}
@@ -639,7 +674,13 @@ class Server:
         src = str(a.get("source") or "")
         if self.remote and not src.startswith(("http://", "https://")):
             raise Comic69Error("This comic69 runs on a server: give an image URL")
-        return {"saved": str(import_panel(self.chapter(a), str(a.get("panel")), src))}
+        from .project import check_id
+        from .web.server import chapter_lock, reload_chapter
+
+        pid = check_id(str(a.get("panel") or ""), "panel id")
+        ch = self.chapter(a)
+        with chapter_lock(ch):
+            return {"saved": str(import_panel(reload_chapter(ch), pid, src, public_only=self.remote))}
 
     def t_render(self, a):
         from .web.server import job_action
@@ -665,6 +706,9 @@ class Server:
         from .web.server import job_action
 
         ch = self.chapter(a)
+        if not a.get("dry_run") and a.get("confirmed") is not True:
+            raise Comic69Error("Publishing is visible to readers. Run publish with dry_run=true, show the person what would be sent, "
+                               "ask them, and only after they say yes call publish again with confirmed=true.")
         prm = {k: a.get(k) for k in ("lang", "target", "replace", "draft", "dry_run", "cover", "update_meta") if a.get(k) not in (None, "")}
         return self._started(job_action(self.ws, ch.project.root.name, float(ch.data["number"]), "publish", prm))
 
@@ -715,6 +759,9 @@ class Server:
 
         from .util import http
 
+        if a.get("confirmed") is not True:
+            raise Comic69Error("This changes the comic on the live Mangaters site. Show the person the change, ask them, and only "
+                               "after they say yes call mangaters_update_comic again with confirmed=true.")
         api, auth = self._mg()
         return http("PATCH", f"{api}/comics/{quote(str(a.get('id') or ''))}", headers=auth, json=a.get("fields") or {}).json()
 
@@ -804,6 +851,16 @@ def serve(directory: str | None = None) -> None:
                 threading.Thread(target=work, args=(m,), daemon=True).start()
 
 
+def _hostname(url: str) -> str | None:
+    """Host name of a URL or of '//host:port', or None if it cannot be read."""
+    from urllib.parse import urlparse
+
+    try:
+        return urlparse(url).hostname
+    except ValueError:
+        return None
+
+
 def serve_http(directory: str | None = None, host: str = "127.0.0.1", port: int = 6970) -> None:
     """Streamable HTTP transport (stateless, JSON responses) at /mcp, for running comic69 on a server."""
     import hmac
@@ -838,10 +895,14 @@ def serve_http(directory: str | None = None, host: str = "127.0.0.1", port: int 
             if token and not hmac.compare_digest(self.headers.get("Authorization", "").encode(), f"Bearer {token}".encode()):
                 self.reply(401, b'{"error":"unauthorized"}')
                 return False
-            origin = self.headers.get("Origin")
-            if origin and local and not origin.startswith(("http://127.0.0.1", "http://localhost")):
-                self.reply(403, b'{"error":"bad origin"}')
-                return False
+            if local:  # a web page in the person's browser must not reach this (cross-site requests, DNS rebinding)
+                origin = self.headers.get("Origin")
+                if origin is not None and _hostname(origin) not in LOCAL_HOSTS:
+                    self.reply(403, b'{"error":"bad origin"}')
+                    return False
+                if _hostname("//" + self.headers.get("Host", "")) not in LOCAL_HOSTS:
+                    self.reply(403, b'{"error":"bad host"}')
+                    return False
             return True
 
         def do_GET(self):
@@ -855,10 +916,20 @@ def serve_http(directory: str | None = None, host: str = "127.0.0.1", port: int 
                 return self.reply(404)
             if not self.allowed():
                 return
-            n = int(self.headers.get("Content-Length") or 0)
+            if self.headers.get("Content-Type", "").split(";")[0].strip().lower() != "application/json":
+                return self.reply(415, b'{"error":"Content-Type must be application/json"}')
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                n = -1
+            if n < 0:
+                return self.reply(400, b'{"error":"bad Content-Length"}')
+            if n > MAX_BODY:  # checked before reading anything
+                self.close_connection = True
+                return self.reply(413, b'{"error":"request too large"}')
             try:
                 msg = json.loads(self.rfile.read(n) or b"null")
-            except json.JSONDecodeError:
+            except (json.JSONDecodeError, UnicodeDecodeError):
                 return self.reply(400, b'{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}')
             msgs = msg if isinstance(msg, list) else [msg]
             server.here.public = self.headers.get("X-Comic69-Public", "")

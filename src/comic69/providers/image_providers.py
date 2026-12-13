@@ -11,7 +11,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from ..util import Comic69Error, b64_image, download, env, font_path, http, image_from_bytes
+from ..util import Comic69Error, b64_image, command_timeout, download, env, font_path, http, image_from_bytes
 from . import register_image
 from .base import ImageProvider, aspect_ratio
 
@@ -80,7 +80,7 @@ class OpenAIImages(ImageProvider):
         item = r.json()["data"][0]
         if item.get("b64_json"):
             return image_from_bytes(base64.b64decode(item["b64_json"]))
-        return image_from_bytes(download(item["url"]))
+        return image_from_bytes(download(item["url"], public_only=False))
 
 
 class GeminiImages(ImageProvider):
@@ -159,7 +159,7 @@ class Replicate(ImageProvider):
             raise Comic69Error(f"Replicate prediction {pred['status']}: {pred.get('error')}")
         out = pred["output"]
         url = out[0] if isinstance(out, list) else out
-        return image_from_bytes(download(url))
+        return image_from_bytes(download(url, public_only=False))
 
 
 class Automatic1111(ImageProvider):
@@ -222,7 +222,13 @@ class Command(ImageProvider):
                 else:
                     args.append(tok.format(**values))
             run_env = {**os.environ, "COMIC69_PROMPT": prompt, "COMIC69_NEGATIVE": negative}
-            res = subprocess.run(args, env=run_env, capture_output=True, text=True)
+            limit = command_timeout()
+            try:
+                res = subprocess.run(args, env=run_env, capture_output=True, text=True, timeout=limit, stdin=subprocess.DEVNULL)
+            except subprocess.TimeoutExpired:
+                raise Comic69Error(f"Image command took longer than {limit:g} seconds (COMIC69_CMD_TIMEOUT)") from None
+            except OSError as e:
+                raise Comic69Error(f"Image command could not start: {e}") from None
             if res.returncode != 0:
                 raise Comic69Error(f"Image command failed ({res.returncode}): {res.stderr[-800:]}")
             if not out.exists():

@@ -32,6 +32,7 @@ const T = {
     "lk.NO_LINK": "Tidak ada link. Tempel link yang diawali http:// atau https://.",
     "lk.FOLDER_LINK": "Link folder Google Drive tidak bisa dibaca. Bagikan file ZIP-nya, atau link tiap gambar.",
     "lk.BLOCKED": "Situs itu menolak unduhan dari luar browser. Simpan gambarnya ke komputer, lalu unggah sebagai file.",
+    "lk.BROWSER_UNAVAILABLE": "Browser tersembunyi untuk membaca situs ini tidak bisa dijalankan. Detail:",
     "lk.NO_IMAGES": "Tidak ada halaman komik di link itu. Situsnya mungkin memuat gambar lewat JavaScript. Coba link gambar langsung, atau simpan gambarnya lalu unggah.",
     "lk.NOT_COMIC": "Link itu bukan gambar, ZIP/CBZ, atau halaman web berisi gambar.",
     "ai.ready": "Siap dipakai", "ai.needLogin": "Perlu login", "ai.notConnected": "Belum terhubung", "ai.connect": "Hubungkan", "ai.manage": "Atur",
@@ -175,6 +176,7 @@ const T = {
     "lk.NO_LINK": "No link found. Paste a link that starts with http:// or https://.",
     "lk.FOLDER_LINK": "Google Drive folder links can't be read. Share the ZIP file, or a link to each image.",
     "lk.BLOCKED": "That site refuses downloads outside a browser. Save the images to your computer, then upload them as files.",
+    "lk.BROWSER_UNAVAILABLE": "The hidden browser that reads this site could not start. Details:",
     "lk.NO_IMAGES": "No comic pages found at that link. The site may load images with JavaScript. Try direct image links, or save the images and upload them.",
     "lk.NOT_COMIC": "That link is not an image, a ZIP/CBZ, or a web page with images.",
     "ai.ready": "Ready", "ai.needLogin": "Needs sign-in", "ai.notConnected": "Not connected", "ai.connect": "Connect", "ai.manage": "Manage",
@@ -388,6 +390,8 @@ function providerSelect(kind, value) {
   return select([["", autoLabel], ...usable.map((n) => [n, plabel(n)])], value || "");
 }
 function linkErr(msg) {
+  const m = (msg || "").match(/BROWSER_UNAVAILABLE:\s*(.*)/);
+  if (m) return t("lk.BROWSER_UNAVAILABLE") + " " + m[1];
   for (const k of ["NO_LINK", "FOLDER_LINK", "BLOCKED", "NO_IMAGES", "NOT_COMIC", "NOT_FOUND"]) if ((msg || "").includes(k)) return t("lk." + k);
   return null;
 }

@@ -50,9 +50,12 @@ class CloudStore:
         return {o["key"]: int(o.get("size") or 0) for o in r.json()}
 
     def _get(self, key: str) -> None:
+        p = (self.root / key).resolve()
+        if not p.is_relative_to(self.root.resolve()):  # a key like ../x must not write outside the comics folder
+            print(f"comic69: skipped store key outside the comics folder: {key}", file=sys.stderr)
+            return
         r = self.http.get(self._o(key), timeout=300)
         r.raise_for_status()
-        p = self.root / key
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(r.content)
         st = p.stat()
@@ -78,7 +81,7 @@ class CloudStore:
 
     def ensure(self, slug: str) -> None:
         """Bring down every file of one comic (its images too), once."""
-        if not slug or slug in self.pulled or "/" in slug:
+        if not slug or slug in self.pulled or "/" in slug or "\\" in slug or slug.startswith("."):
             return
         with self.lock:
             if slug in self.pulled:

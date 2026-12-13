@@ -6,7 +6,9 @@
 	"main": "worker.ts",
 	"compatibility_date": "2026-12-01",
 	"compatibility_flags": ["nodejs_compat"],
-	"observability": { "enabled": true },
+	// Logs stay on for errors and console output, but not the per-request invocation log: it records the
+	// request URL, and /mcp/<key> carries the key in the URL. (Real-time logs and Tail Workers still see URLs.)
+	"observability": { "enabled": true, "logs": { "invocation_logs": false } },
 	"containers": [
 		{
 			"class_name": "Comic69",

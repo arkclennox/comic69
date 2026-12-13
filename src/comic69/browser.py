@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 
-from .util import Comic69Error
+from .util import Comic69Error, max_download_bytes
 
 # every <img> in reading order with its real source and size, skipping site chrome
 _JS_IMAGES = """() => {
@@ -84,12 +84,30 @@ def _read(p, url, log, min_w, min_h, max_pages, timeout, headless, meta=None):
                     challenged = False
                     page.wait_for_timeout(3000)
                     break
-        # scroll to the end, slowly, so lazy-loaded pages appear
+        # scroll to the end, slowly, so lazy-loaded pages appear; pictures are collected on the way too,
+        # because some readers remove pictures that scrolled out of view
+        found: dict[str, dict] = {}
+
+        def collect():
+            try:
+                now = page.evaluate(_JS_IMAGES)
+            except Exception:
+                return
+            for i in now:
+                old = found.get(i["src"])
+                if old is None:
+                    found[i["src"]] = dict(i)
+                else:  # keep the first position, the largest size seen
+                    old["w"], old["h"] = max(old["w"], i["w"]), max(old["h"], i["h"])
+
         end = time.time() + timeout
-        last_h, still = 0, 0
+        last_h, still, n = 0, 0, 0
         while time.time() < end:
             page.mouse.wheel(0, 1500)
             page.wait_for_timeout(200)
+            n += 1
+            if n % 3 == 0:
+                collect()
             h = page.evaluate("() => document.documentElement.scrollHeight")
             at_end = page.evaluate("() => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 5")
             if at_end:
@@ -101,10 +119,11 @@ def _read(p, url, log, min_w, min_h, max_pages, timeout, headless, meta=None):
             page.wait_for_load_state("networkidle", timeout=10000)
         except Exception:
             pass
-        imgs = page.evaluate(_JS_IMAGES)
-        imgs = [i for i in imgs if i["w"] >= min_w and i["h"] >= min_h]
+        collect()
+        imgs = [i for i in found.values() if i["w"] >= min_w and i["h"] >= min_h]
         imgs.sort(key=lambda i: (round(i["top"]), i["left"]))
-        out, done = [], set()
+        out, done, failed = [], set(), []
+        cap = max_download_bytes()
         for i in imgs:
             src = i["src"]
             if src in done:
@@ -123,11 +142,21 @@ def _read(p, url, log, min_w, min_h, max_pages, timeout, headless, meta=None):
                     data = r.body() if r.ok else None
                 except Exception:
                     data = None
+            if data and len(data) > cap:
+                data = None
             if data:
                 out.append((src, data))
+            else:
+                failed.append(src)
             if len(out) > max_pages:
                 break
         log(f"  browser found {len(out)} comic pages")
+        if failed:
+            log(f"  WARNING: {len(failed)} picture(s) could not be downloaded, so the chapter may have gaps:")
+            for src in failed[:20]:
+                log(f"    {src}")
+            if len(failed) > 20:
+                log(f"    ... and {len(failed) - 20} more")
         return out, challenged
     finally:
         browser.close()

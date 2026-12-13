@@ -3,7 +3,11 @@
  *
  *   POST /mcp            Authorization: Bearer <COMIC69_KEY>
  *   POST /mcp/<key>      the key in the address, for apps that only take a URL (claude.ai, ChatGPT)
- *   GET  /file/<path>?sig=...   files the agent exported (signed links made by comic69)
+ *   GET  /file/<path>?exp=...&sig=...   files the agent exported (signed links made by comic69, valid until exp)
+ *
+ * Note: with /mcp/<key> the key is part of the address, so it can show up wherever URLs are recorded
+ * (browser history, proxies, Cloudflare's real-time logs and Tail Workers). Invocation logs, which hold the
+ * request URL, are off in wrangler.jsonc. Prefer the Authorization header where the app allows it.
  *
  * The container's disk is wiped when it sleeps, so comic69 keeps its comics folder in R2 through
  * http://store.comic69, which this Worker answers. The container never holds R2 credentials.
@@ -115,13 +119,27 @@ export default {
     if (!all.length) return json({ error: "comic69 is not set up yet: add the COMIC69_KEY secret (16+ characters) to this Worker." }, 503);
 
     if (parts[0] === "file" && req.method === "GET") {
-      const path = parts.slice(1).map(decodeURIComponent).join("/");
-      if (!path || path.includes("..") || !(await same(url.searchParams.get("sig") || "", await sign(all[0], path))))
+      let path = "";
+      try {
+        path = parts.slice(1).map(decodeURIComponent).join("/");
+      } catch {
         return new Response("This link is not valid.", { status: 403 });
+      }
+      const exp = url.searchParams.get("exp") || "";
+      // the signature covers the path and the expiry time, so neither can be changed
+      if (!path || path.includes("..") || !/^\d{1,12}$/.test(exp) ||
+          !(await same(url.searchParams.get("sig") || "", await sign(all[0], `${path}\n${exp}`))))
+        return new Response("This link is not valid.", { status: 403 });
+      if (Number(exp) * 1000 < Date.now()) return new Response("This link has expired. Ask the agent to export again.", { status: 410 });
       const obj = await env.STORE.get(path);
       if (!obj) return new Response("File not found.", { status: 404 });
+      const name = path.split("/").pop() || "download";
+      const plain = name.replace(/[^A-Za-z0-9._-]+/g, "-") || "download";
       return new Response(obj.body, {
-        headers: { "content-disposition": `attachment; filename="${path.split("/").pop()}"`, "cache-control": "private, no-store" },
+        headers: {
+          "content-disposition": `attachment; filename="${plain}"; filename*=UTF-8''${encodeURIComponent(name)}`,
+          "cache-control": "private, no-store",
+        },
       });
     }
 

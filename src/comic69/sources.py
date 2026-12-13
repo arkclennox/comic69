@@ -109,12 +109,12 @@ def export_prompts(ch: Chapter, ids: list[str] | None = None, force: bool = Fals
     return out
 
 
-def import_panel(ch: Chapter, panel_id: str, src: str) -> Path:
+def import_panel(ch: Chapter, panel_id: str, src: str, public_only: bool | None = None) -> Path:
     ch.ensure_ids()
     for _, _, panel in ch.panels():
         if panel["id"] == panel_id:
             if src.startswith(("http://", "https://")):
-                im = image_from_bytes(download(src))
+                im = image_from_bytes(download(src, public_only=public_only))
                 panel["source"] = "url"
                 panel["origin"] = src
             else:

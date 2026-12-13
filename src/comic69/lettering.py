@@ -15,16 +15,87 @@ Coordinates in a balloon spec are fractions of the panel (0..1):
 """
 from __future__ import annotations
 
+import logging
 import math
 import re
 from dataclasses import dataclass
+from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, features
 
 from .util import font_path
 
 SS = 3  # supersampling factor for smooth balloon edges
 NO_SPACE_LANGS = ("ja", "zh", "th", "lo", "km", "my")
+BUNDLED = (None, "", "comic", "comic-regular", "sfx")  # fonts shipped with comic69 (Latin only)
+log = logging.getLogger("comic69")
+
+# scripts the bundled fonts cannot draw, with system fonts known to have them (macOS, Windows, Linux)
+SCRIPTS = [
+    ("Korean", re.compile(r"[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]"), [
+        "/System/Library/Fonts/AppleSDGothicNeo.ttc", "/System/Library/Fonts/Supplemental/AppleGothic.ttf",
+        r"C:\Windows\Fonts\malgun.ttf", "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
+        "/usr/share/fonts/noto-cjk/NotoSansCJK-Bold.ttc", "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Bold.ttc",
+        "/Library/Fonts/Arial Unicode.ttf"]),
+    ("Japanese/Chinese", re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff66-\uff9f]"), [
+        "/System/Library/Fonts/ヒラギノ角ゴシック W6.ttc", "/System/Library/Fonts/Hiragino Sans GB.ttc",
+        "/System/Library/Fonts/STHeiti Medium.ttc", r"C:\Windows\Fonts\msgothic.ttc", r"C:\Windows\Fonts\msyh.ttc",
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc", "/usr/share/fonts/noto-cjk/NotoSansCJK-Bold.ttc",
+        "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Bold.ttc", "/Library/Fonts/Arial Unicode.ttf"]),
+    ("Thai", re.compile(r"[\u0e00-\u0e7f]"), [
+        "/System/Library/Fonts/Supplemental/Thonburi.ttc", "/System/Library/Fonts/ThonburiUI.ttc",
+        r"C:\Windows\Fonts\tahoma.ttf", "/usr/share/fonts/truetype/noto/NotoSansThai-Bold.ttf",
+        "/usr/share/fonts/noto/NotoSansThai-Bold.ttf", "/Library/Fonts/Arial Unicode.ttf"]),
+    ("Arabic", re.compile(r"[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufeff]"), [
+        "/System/Library/Fonts/GeezaPro.ttc", r"C:\Windows\Fonts\arial.ttf",
+        "/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf", "/usr/share/fonts/noto/NotoSansArabic-Bold.ttf",
+        "/Library/Fonts/Arial Unicode.ttf"]),
+    ("Hebrew", re.compile(r"[\u0590-\u05ff\ufb1d-\ufb4f]"), [
+        "/System/Library/Fonts/SFHebrew.ttf", "/System/Library/Fonts/ArialHB.ttc", r"C:\Windows\Fonts\arial.ttf",
+        "/usr/share/fonts/truetype/noto/NotoSansHebrew-Bold.ttf", "/usr/share/fonts/noto/NotoSansHebrew-Bold.ttf",
+        "/Library/Fonts/Arial Unicode.ttf"]),
+]
+_warned: set[str] = set()
+
+
+def warn_once(msg: str) -> None:
+    if msg not in _warned:
+        _warned.add(msg)
+        log.warning(msg)
+
+
+def resolve_font(name: str | None, root: Path | None) -> str | None:
+    """A font path from comic.yaml is relative to the comic folder, not to where comic69 was started."""
+    if name in BUNDLED or not root or Path(name).expanduser().is_absolute():
+        return name
+    p = Path(root) / name
+    return str(p) if p.is_file() else name
+
+
+def script_of(text: str):
+    return next((sc for sc in SCRIPTS if sc[1].search(text or "")), None)
+
+
+def pick_font(name: str | None, text: str, lang: str = "en", root: Path | None = None) -> str | None:
+    """The font to draw `text` with. A font the user set wins; with only the bundled (Latin) fonts,
+    text in another script gets a system font that has its letters, or a clear warning."""
+    name = resolve_font(name, root)
+    sc = script_of(text)
+    if not sc:
+        return name
+    if sc[0] in ("Arabic", "Hebrew") and not features.check("raqm"):
+        warn_once(f"text in {sc[0]} needs Pillow with raqm to join letters and run right to left; "
+                  "it will look wrong without it (install libraqm, then reinstall Pillow)")
+    if name not in BUNDLED:
+        return name
+    paths = sc[2]
+    if sc[0] == "Japanese/Chinese" and lang.lower().startswith("zh"):
+        paths = sorted(paths, key=lambda q: "ヒラギノ" in q or "msgothic" in q)
+    found = next((q for q in paths if Path(q).is_file()), None)
+    if found:
+        return found
+    warn_once(f"text in {sc[0]} needs a font: set fonts.{lang} in comic.yaml (a .ttf/.otf/.ttc that has those letters)")
+    return name
 
 
 @dataclass
@@ -39,6 +110,7 @@ class Style:
     paper: tuple = (255, 255, 255)
     caption_paper: tuple = (255, 246, 200)
     lang: str = "en"
+    root: Path | None = None  # comic folder: relative font paths are resolved against it
 
 
 _font_cache: dict = {}
@@ -50,6 +122,7 @@ def get_font(name: str | None, size: int) -> ImageFont.FreeTypeFont:
         try:
             _font_cache[key] = ImageFont.truetype(font_path(name), size)
         except OSError:
+            warn_once(f"font '{name}' not found, using the built-in font")
             _font_cache[key] = ImageFont.truetype(font_path(None), size)
     return _font_cache[key]
 
@@ -214,7 +287,7 @@ def draw_balloon(page: Image.Image, rect: tuple[int, int, int, int], b: dict, st
         return
 
     size = int(b.get("size") or style.size)
-    font = get_font(b.get("font") or style.font, size)
+    font = get_font(pick_font(b.get("font") or style.font, text, style.lang, style.root), size)
     max_w = pw * float(b.get("width") or (0.8 if kind == "caption" else 0.42))
     lines = wrap(text, font, max_w, style.lang)
     tw, th, _ = measure(lines, font, style.line_spacing)
@@ -273,7 +346,7 @@ def _draw_sfx(page: Image.Image, rect, b: dict, style: Style, text: str, slot: i
     x0, y0, x1, y1 = rect
     pw, ph = x1 - x0, y1 - y0
     size = int(b.get("size") or style.size * 2.4)
-    font = get_font(b.get("font") or style.sfx_font, size)
+    font = get_font(pick_font(b.get("font") or style.sfx_font, text, style.lang, style.root), size)
     color = b.get("color") or "#ff3b30"
     stroke = max(3, size // 12)
     w = int(font.getlength(text)) + stroke * 4 + 8

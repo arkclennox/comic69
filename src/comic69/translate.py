@@ -19,12 +19,14 @@ import os
 import shlex
 import subprocess
 import tempfile
+from collections import Counter
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-from .lettering import fit_text, draw_text_block
-from .project import Chapter, save_yaml
+from .layout import flatten
+from .lettering import fit_text, draw_text_block, pick_font
+from .project import Chapter, check_lang, load_yaml, save_yaml
 from .providers import llm_provider
 from .util import Comic69Error, env, extract_json, list_images
 
@@ -94,28 +96,46 @@ def glossary_for(proj, lang: str) -> dict:
     return g.get(lang, {}) if isinstance(g.get(lang), dict) else {}
 
 
-def translate_script(ch: Chapter, to: str, provider: str | None = None) -> Path:
+def _existing(ch: Chapter, to: str) -> dict[str, str]:
+    f = ch.i18n_file(to)
+    data = load_yaml(f) if f.exists() else {}
+    return {str(k): v for k, v in data.items() if v and str(v).strip()} if isinstance(data, dict) else {}
+
+
+def translate_script(ch: Chapter, to: str, provider: str | None = None, force: bool = False) -> Path:
+    """Translate the balloons into i18n/<to>.yaml. Lines already translated there (perhaps edited by
+    hand) are kept; only missing ones are sent to the translator, unless force is set."""
     ch.ensure_ids()
     ch.save()
-    items = script_items(ch)
-    res = translate_items(items, ch.language, to, provider, glossary_for(ch.project, to), ch.project.data.get("synopsis", ""))
     f = ch.i18n_file(to)
-    save_yaml(f, res)
+    have = {} if force else _existing(ch, to)
+    items = [it for it in script_items(ch) if str(it["id"]) not in have]
+    res = translate_items(items, ch.language, to, provider, glossary_for(ch.project, to), ch.project.data.get("synopsis", "")) if items else {}
+    save_yaml(f, {**have, **res})
     return f
 
 
-def export_script_job(ch: Chapter, to: str) -> Path:
+def export_script_job(ch: Chapter, to: str, force: bool = False) -> Path:
+    check_lang(to)
+    f = ch.dir / "i18n" / f"{to}.job.json"
+    if f.exists() and not force:
+        try:
+            old = json.loads(f.read_text(encoding="utf-8"))
+        except ValueError:
+            old = {}
+        if any(it.get("translation") for it in old.get("items") or [] if isinstance(it, dict)):
+            raise Comic69Error(f"{f} already has translations in it. Import it with --import {f}, or use --force to write a new job.")
     ch.ensure_ids()
     ch.save()
+    have = {} if force else _existing(ch, to)
     job = {
         "kind": "comic69.translate.script",
         "instructions": f"Fill every 'translation' with natural {lang_name(to)} for a comic balloon. Keep it short. Follow the glossary. Then run: comic69 translate script --chapter {ch.data.get('number')} --to {to} --import <this file>",
         "from": ch.language,
         "to": to,
         "glossary": glossary_for(ch.project, to),
-        "items": [{**it, "translation": ""} for it in script_items(ch)],
+        "items": [{**it, "translation": have.get(str(it["id"]), "")} for it in script_items(ch)],
     }
-    f = ch.dir / "i18n" / f"{to}.job.json"
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps(job, ensure_ascii=False, indent=2), encoding="utf-8")
     return f
@@ -237,12 +257,22 @@ def _detect_batch(parts: list[tuple[Path, int, int]], provider: str | None, rtl:
     return results
 
 
+def _size(r: dict) -> tuple:
+    b = r["box"]
+    return (b[2] - b[0]) * (b[3] - b[1]), len(str(r.get("text", "")))
+
+
 def _merge(parts: list[list[dict]]) -> list[dict]:
+    """Join the regions of overlapping slices. The same text seen twice keeps the larger box: the other
+    one was usually cut off at a slice edge."""
     regions: list[dict] = []
     for found in parts:
         for r in found:
-            if not any(_iou(r["box"], o["box"]) > 0.6 for o in regions):  # duplicate from overlapping tiles
+            k = next((k for k, o in enumerate(regions) if _iou(r["box"], o["box"]) > 0.6), None)
+            if k is None:
                 regions.append(r)
+            elif _size(r) > _size(regions[k]):
+                regions[k] = r
     return regions
 
 
@@ -309,7 +339,7 @@ def detect(images: list[Path], work: Path, detector: str, provider: str | None, 
     from concurrent.futures import ThreadPoolExecutor
 
     work.mkdir(parents=True, exist_ok=True)
-    files = [work / f"{img.stem}.json" for img in images]
+    files = job_files(images, work)
     if detector == "agent":
         for img, f in zip(images, files):
             data = {"image": str(img.resolve()), "regions": [], "instructions": "Fill 'regions' with {box:[x0,y0,x1,y1] in pixels, kind:'bubble'|'free', text, translation}."}
@@ -370,8 +400,16 @@ def detect(images: list[Path], work: Path, detector: str, provider: str | None, 
     return files
 
 
-def translate_regions(work: Path, src: str, dst: str, provider: str | None, glossary: dict | None = None) -> int:
-    files = sorted(work.glob("*.json"))
+def job_files(images: list[Path], work: Path) -> list[Path]:
+    """One job file per page. Pages that share a name (01.jpg, 01.png) get the extension added."""
+    stems = Counter(i.stem for i in images)
+    return [work / (f"{i.stem}.json" if stems[i.stem] == 1 else f"{i.stem}-{i.suffix[1:].lower()}.json") for i in images]
+
+
+def translate_regions(work: Path, src: str, dst: str, provider: str | None, glossary: dict | None = None,
+                      files: list[Path] | None = None) -> int:
+    """Translate regions in the job files (default: every *.json in work; pass files to limit it to this run's pages)."""
+    files = sorted(work.glob("*.json")) if files is None else [f for f in files if f.exists()]
     items, owners = [], []
     for f in files:
         data = json.loads(f.read_text(encoding="utf-8"))
@@ -477,7 +515,8 @@ def _inpaint_cmd(im: Image.Image, mask: Image.Image) -> Image.Image | None:
 
 
 def typeset_page(image: Path, regions: list[dict], out: Path, font: str | None, lang: str, uppercase: bool = False) -> Path:
-    im = Image.open(image).convert("RGB")
+    with Image.open(image) as src:
+        im = flatten(src)
     W, H = im.size
     free_mask = Image.new("L", im.size, 0)
     plans = []
@@ -509,7 +548,7 @@ def typeset_page(image: Path, regions: list[dict], out: Path, font: str | None, 
             text = text.upper()
         bw, bh = (x1 - x0) * 0.9, (y1 - y0) * 0.9
         max_size = max(12, min(int((y1 - y0) * 0.45), int(W / 22)))
-        fnt, lines = fit_text(text, font, bw, bh, max_size, lang, 1.1)
+        fnt, lines = fit_text(text, pick_font(font, text, lang), bw, bh, max_size, lang, 1.1)
         ink = (20, 20, 20)
         if bg is not None and sum(bg) < 300:
             ink = (245, 245, 245)  # light text on dark boxes
@@ -520,12 +559,15 @@ def typeset_page(image: Path, regions: list[dict], out: Path, font: str | None, 
     return out
 
 
-def typeset(work: Path, out: Path, font: str | None, lang: str, uppercase: bool = False, log=print) -> list[Path]:
+def typeset(work: Path, out: Path, font: str | None, lang: str, uppercase: bool = False, log=print,
+            files: list[Path] | None = None) -> list[Path]:
+    """Clean and letter every page in the job files (default: every *.json in work)."""
     done = []
-    for f in sorted(work.glob("*.json")):
+    files = sorted(work.glob("*.json")) if files is None else [f for f in files if f.exists()]
+    for f in files:
         data = json.loads(f.read_text(encoding="utf-8"))
         img = Path(data["image"])
-        dest = out / f"{img.stem}.png"
+        dest = out / f"{f.stem}.png"
         log(f"[typeset] {img.name} -> {dest}")
         done.append(typeset_page(img, data["regions"], dest, font, lang, uppercase))
     return done

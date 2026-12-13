@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .project import Project, init_project, save_yaml
+from .project import Project, check_lang, init_project
 from .util import Comic69Error, list_images, load_dotenv
 
 
@@ -184,7 +184,7 @@ def cmd_script_check(args):
             problems.append(f"{panel['id']}: empty panel: write a description (or add an image)")
         for cid in panel.get("characters", []) or []:
             if cid not in chars:
-                problems.append(f"{panel['id']}: unknown character '{cid}' (add it: comic69 character add {cid} ...)")
+                problems.append(f"{panel['id']}: unknown character '{cid}' (add it: comic69 character {cid} --name ... --description ...)")
         for b in panel.get("balloons", []) or []:
             if (b.get("type") or "speech") not in ("speech", "thought", "shout", "whisper", "caption", "narration", "sfx"):
                 problems.append(f"{b['id']}: unknown balloon type '{b.get('type')}'")
@@ -268,12 +268,19 @@ def cmd_export(args):
     ch = _chapter(args)
     lang = args.lang or ch.language
     pages = _rendered_pages(ch, lang, args.format)
+    if not pages:
+        raise Comic69Error(f"Chapter {_n(ch.number)} has no pages to export yet.")
     if args.as_ == "pdf":
         from PIL import Image
 
         dest = Path(args.out or ch.project.root / "publish" / f"{ch.project.id}-{lang}-ch{ch.dir.name}.pdf")
         dest.parent.mkdir(parents=True, exist_ok=True)
-        ims = [Image.open(p).convert("RGB") for p in pages]
+        from .layout import flatten
+
+        ims = []
+        for p in pages:
+            with Image.open(p) as im:
+                ims.append(flatten(im))
         ims[0].save(dest, save_all=True, append_images=ims[1:])
         print(f"Wrote {dest}")
         return
@@ -309,17 +316,18 @@ def cmd_translate_script(args):
     if args.import_:
         f = import_script_job(ch, Path(args.import_))
     elif args.export:
-        f = export_script_job(ch, args.to)
+        f = export_script_job(ch, args.to, force=args.force)
         print(f"Job written to {f}. Fill each 'translation', then run with --import {f}")
         return
     else:
-        f = translate_script(ch, args.to, args.provider)
+        f = translate_script(ch, args.to, args.provider, force=args.force)
     print(f"Translation saved to {f}. Render it with: comic69 render --chapter {_n(args.chapter)} --lang {f.stem}")
 
 
 def cmd_translate_images(args):
     from .lettering import Style  # noqa: F401
-    from .translate import detect, images_in, translate_regions, typeset, glossary_for
+    from .lettering import resolve_font
+    from .translate import detect, glossary_for, images_in, job_files, translate_regions, typeset
 
     proj = None
     if args.chapter is not None:
@@ -327,13 +335,14 @@ def cmd_translate_images(args):
         ch = proj.chapter(args.chapter)
         images = [ch.panel_path(pn) for *_, pn in ch.panels() if ch.panel_path(pn)]
         src = args.from_ or ch.language
-        work = Path(args.work) if args.work else ch.dir / "work" / args.to
+        work = Path(args.work) if args.work else ch.work_dir(args.to)
         out = Path(args.out) if args.out else ch.out_dir(args.to)
     else:
         if not args.input:
             raise Comic69Error("Give an image/folder, or --chapter N inside a project")
         images = images_in(Path(args.input))
         src = args.from_ or "auto"
+        check_lang(args.to)
         base = Path(args.input) if Path(args.input).is_dir() else Path(args.input).parent
         work = Path(args.work) if args.work else base / f"comic69-work-{args.to}"
         out = Path(args.out) if args.out else base / f"translated-{args.to}"
@@ -341,6 +350,7 @@ def cmd_translate_images(args):
             proj = Project.find(base)
         except Comic69Error:
             proj = None
+    jobs = job_files(images, work)  # only this run's pages, never stale files left in the work folder
     steps = set((args.steps or "detect,translate,typeset").split(","))
     if "detect" in steps:
         detect(images, work, args.detector, args.provider, args.rtl, to=args.to if "translate" in steps else None,
@@ -350,13 +360,13 @@ def cmd_translate_images(args):
             return
     if "translate" in steps:
         gl = glossary_for(proj, args.to) if proj else {}
-        n = translate_regions(work, src, args.to, args.provider, gl)
+        n = translate_regions(work, src, args.to, args.provider, gl, files=jobs)
         print(f"Translated {n} text region(s).")
     if "typeset" in steps:
         font = args.font
         if not font and proj:
-            font = (proj.data.get("fonts", {}) or {}).get(args.to)
-        typeset(work, out, font, args.to, args.uppercase)
+            font = resolve_font((proj.data.get("fonts", {}) or {}).get(args.to), proj.root)
+        typeset(work, out, font, args.to, args.uppercase, files=jobs)
         print(f"Translated pages in {out}")
 
 
@@ -515,6 +525,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--provider", help="openai | anthropic | gemini | command")
     s.add_argument("--export", action="store_true", help="write a JSON job for your agent to translate")
     s.add_argument("--import", dest="import_", help="read a filled-in JSON job")
+    s.add_argument("--force", action="store_true", help="translate every line again (default keeps lines already translated) and overwrite a filled-in job")
     s.set_defaults(fn=cmd_translate_script)
     s = trp.add_parser("images", help="translate finished comic pages: detect text, translate, clean, re-letter")
     s.add_argument("input", nargs="?", help="image file or folder (or use --chapter in a project)")

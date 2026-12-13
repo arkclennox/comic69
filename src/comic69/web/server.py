@@ -18,13 +18,14 @@ import time
 import traceback
 import uuid
 import webbrowser
+from glob import escape as glob_escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 from .. import __version__
-from ..project import Chapter, Project, init_project, load_yaml, save_yaml
-from ..util import Comic69Error, IMAGE_EXTS, download, image_from_bytes, list_images, slugify
+from ..project import Chapter, Project, check_id, check_lang, init_project, load_yaml, save_yaml
+from ..util import IMAGE_EXTS, Comic69Error, download, image_from_bytes, list_images, slugify
 
 STATIC = Path(__file__).parent / "static"
 AI_NAMES = ("claude-code", "codex", "gemini-cli", "opencode", "anthropic", "openai", "gemini", "custom")
@@ -43,6 +44,65 @@ SETTINGS = {
     "COMIC69_CUSTOM_BASE_URL": False, "COMIC69_CUSTOM_MODEL": False, "COMIC69_CUSTOM_API_KEY": True,
     **{f"COMIC69_{t}_{x}": False for t in ("CLAUDE_CODE", "CODEX", "GEMINI_CLI", "OPENCODE") for x in ("BIN", "MODEL")},
 }
+# Settings that name a program comic69 runs: only changeable when the UI runs on this computer (or via the
+# server's own environment), so the UI password alone never gives a shell on a server.
+LOCAL_ONLY_SETTINGS = {"COMIC69_IMAGE_CMD", "COMIC69_LLM_CMD", "COMIC69_INPAINT_CMD"}
+ENV_KEY = re.compile(r"[A-Z0-9_]+")
+
+MAX_UPLOAD = 500 * 1024 * 1024         # one request body
+MAX_ZIP_FILES = 3000                   # images in one .zip/.cbz
+MAX_ZIP_TOTAL = 2 * 1024 * 1024 * 1024  # uncompressed bytes in one .zip/.cbz
+MAX_JOBS = 200                         # finished jobs kept for job_status
+JOB_KEEP_SECONDS = 3600
+
+
+def runs_a_program(key: str) -> bool:
+    return key in LOCAL_ONLY_SETTINGS or key.endswith("_BIN")
+
+
+def one_line(v: str) -> str:
+    """A value for one .env line: every line break Python knows (\\r, \\x0b, \\x85, \\u2028...) becomes a space."""
+    return " ".join(v.splitlines()).strip()
+
+
+# ---------------- one writer per chapter ----------------
+
+_CHAPTER_LOCKS: dict[str, threading.RLock] = {}
+_CHAPTER_LOCKS_GUARD = threading.Lock()
+
+
+def chapter_lock(ch_or_dir) -> threading.RLock:
+    """Lock for one chapter folder: hold it around read-modify-write of chapter.yaml (web app and MCP alike)."""
+    d = getattr(ch_or_dir, "dir", ch_or_dir)
+    key = str(Path(d).resolve())
+    with _CHAPTER_LOCKS_GUARD:
+        return _CHAPTER_LOCKS.setdefault(key, threading.RLock())
+
+
+def reload_chapter(ch: Chapter) -> Chapter:
+    """The chapter as it is on disk now (call while holding its lock)."""
+    return Chapter(ch.project, ch.dir)
+
+
+def panel_file(ch: Chapter, panel: dict) -> Path | None:
+    """A panel's picture, refusing paths that leave the chapter folder."""
+    img = panel.get("image")
+    return ch.inside(str(img)) if img else None
+
+
+def safe_filename(name: str, default: str = "comic") -> str:
+    """File name for downloads and exports: letters, numbers, . _ - only."""
+    out = re.sub(r"[^A-Za-z0-9._-]+", "-", str(name or "")).strip(".-")
+    return out[:120] or default
+
+
+def content_disposition(name: str) -> str:
+    """attachment header (RFC 6266): a plain ASCII filename plus the exact one as filename*=UTF-8''..."""
+    from urllib.parse import quote
+
+    name = "".join(c for c in str(name) if c.isprintable() and c not in "\r\n")
+    ascii_name = safe_filename(name, "download")
+    return f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(name, safe='')}"
 
 
 # ---------------- background jobs ----------------
@@ -57,6 +117,7 @@ class Job:
         self.result = None
         self.error = None
         self.started = time.time()
+        self.ended: float | None = None
 
     def write(self, msg) -> None:
         self.log.append(str(msg))
@@ -66,11 +127,26 @@ class Job:
 
 
 JOBS: dict[str, Job] = {}
+_JOBS_LOCK = threading.Lock()
+
+
+def prune_jobs(now: float | None = None) -> None:
+    """Forget finished jobs after an hour, and keep at most MAX_JOBS of them."""
+    now = now or time.time()
+    with _JOBS_LOCK:
+        done = sorted((j for j in JOBS.values() if j.status != "running"), key=lambda j: j.ended or j.started)
+        drop = [j for j in done if now - (j.ended or j.started) > JOB_KEEP_SECONDS]
+        rest = [j for j in done if j not in drop]
+        drop += rest[:max(0, len(rest) - MAX_JOBS)]
+        for j in drop:
+            JOBS.pop(j.id, None)
 
 
 def run_job(title: str, fn) -> Job:
+    prune_jobs()
     job = Job(title)
-    JOBS[job.id] = job
+    with _JOBS_LOCK:
+        JOBS[job.id] = job
 
     def target():
         try:
@@ -81,6 +157,8 @@ def run_job(title: str, fn) -> Job:
         except Exception as e:  # show the reason in the UI rather than dying silently
             job.error, job.status = f"{type(e).__name__}: {e}", "error"
             job.write(traceback.format_exc(limit=3))
+        finally:
+            job.ended = time.time()
 
     threading.Thread(target=target, daemon=True).start()
     return job
@@ -113,9 +191,9 @@ class Workspace:
     def write_env(self, updates: dict[str, str]) -> None:
         cur = self.read_env()
         for k, v in updates.items():
-            if k not in SETTINGS:
+            if k not in SETTINGS or not ENV_KEY.fullmatch(k):
                 continue
-            v = (v or "").strip().replace("\n", " ")
+            v = one_line(v or "")
             if v:
                 cur[k] = v
                 os.environ[k] = v
@@ -123,7 +201,7 @@ class Workspace:
                 cur.pop(k, None)
                 os.environ.pop(k, None)
         lines = ["# comic69 settings (written by the web UI). Keep this file private."]
-        lines += [f"{k}={v}" for k, v in cur.items()]
+        lines += [f"{k}={one_line(v)}" for k, v in cur.items() if ENV_KEY.fullmatch(k)]
         self.env_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
         try:
             os.chmod(self.env_file, 0o600)
@@ -174,7 +252,7 @@ def _first_page(p: Project) -> str:
         try:
             ch = Chapter(p, d)
             for _, _, pn in ch.panels():
-                path = ch.panel_path(pn)
+                path = panel_file(ch, pn)
                 if path and path.exists():
                     return str(path.relative_to(p.root))
         except Exception:
@@ -194,7 +272,10 @@ def chapter_json(ch: Chapter) -> dict:
         ch.save()
     panels = {}
     for _, _, pn in ch.panels():
-        p = ch.panel_path(pn)
+        try:
+            p = panel_file(ch, pn)
+        except Comic69Error:
+            p = None
         panels[pn["id"]] = {"has_image": bool(p and p.exists()), "mtime": int(p.stat().st_mtime) if p and p.exists() else 0}
     i18n = sorted(f.stem for f in (ch.dir / "i18n").glob("*.yaml")) if (ch.dir / "i18n").exists() else []
     rendered = {}
@@ -215,21 +296,49 @@ def unzip_images(data: bytes) -> list[tuple[str, bytes]]:
         return [int(x) if x.isdigit() else x.lower() for x in re.split(r"(\d+)", n)]
 
     with zipfile.ZipFile(io.BytesIO(data)) as z:
-        names = [n for n in z.namelist() if Path(n).suffix.lower() in IMAGE_EXTS and not Path(n).name.startswith(".")
-                 and "__MACOSX" not in n]
-        return [(Path(n).name, z.read(n)) for n in sorted(names, key=key)]
+        infos = [i for i in z.infolist() if not i.is_dir() and Path(i.filename).suffix.lower() in IMAGE_EXTS
+                 and not Path(i.filename).name.startswith(".") and "__MACOSX" not in i.filename]
+        if len(infos) > MAX_ZIP_FILES:
+            raise Comic69Error(f"Too many images in that archive (max {MAX_ZIP_FILES})")
+        if sum(i.file_size for i in infos) > MAX_ZIP_TOTAL:
+            raise Comic69Error(f"That archive is too big unpacked (max {MAX_ZIP_TOTAL // 2**30} GB)")
+        out, left = [], MAX_ZIP_TOTAL
+        for i in sorted(infos, key=lambda i: key(i.filename)):
+            with z.open(i) as f:  # sizes in the archive can lie: count what really comes out
+                b = f.read(min(left, i.file_size) + 1)
+            if len(b) > i.file_size or len(b) > left:
+                raise Comic69Error(f"That archive is too big unpacked (max {MAX_ZIP_TOTAL // 2**30} GB)")
+            left -= len(b)
+            out.append((Path(i.filename).name, b))
+        return out
 
 
-def add_pages(ch: Chapter, files: list[tuple[str, bytes]], origin: str = "file") -> None:
-    """Append finished pages to an image chapter, one full-page panel each."""
-    for name, data in files:
-        pid = f"p{len(ch.pages()) + 1}-1"
-        dest = save_upload(ch.dir / "panels", pid, data, name)
-        ch.pages().append({"layout": [1], "panels": [{"id": pid, "image": f"panels/{dest.name}", "source": origin, "balloons": []}]})
-    ch.save()
+def add_pages(ch: Chapter, files: list[tuple[str, bytes]], origin: str = "file", replace: bool = False) -> None:
+    """Append finished pages to an image chapter, one full-page panel each.
+
+    Holds the chapter's lock and starts from the pages on disk, so a links job and an upload running at the
+    same time both keep their pages. Other changes the caller made to ch.data (kind, title...) are kept;
+    replace=True drops the pages that were there.
+    """
+    with chapter_lock(ch):
+        disk = reload_chapter(ch).data if ch.file.exists() else {}
+        ch.data = {**disk, **{k: v for k, v in ch.data.items() if k != "pages"},
+                   "pages": [] if replace else list(disk.get("pages") or [])}
+        used = {pn.get("id") for *_, pn in ch.panels()}
+        for name, data in files:
+            n = len(ch.pages()) + 1
+            pid = f"p{n}-1"
+            while pid in used:
+                n += 1
+                pid = f"p{n}-1"
+            used.add(pid)
+            dest = save_upload(ch.dir / "panels", pid, data, name)
+            ch.pages().append({"layout": [1], "panels": [{"id": pid, "image": f"panels/{dest.name}", "source": origin, "balloons": []}]})
+        ch.save()
 
 
 def save_upload(dest_dir: Path, stem: str, body: bytes, filename: str = "") -> Path:
+    stem = check_id(stem, "file name")  # used as a file name and in a glob: no paths, no wildcards
     ext = Path(filename).suffix.lower()
     if ext not in IMAGE_EXTS:
         im = image_from_bytes(body)  # validates it is an image
@@ -237,7 +346,7 @@ def save_upload(dest_dir: Path, stem: str, body: bytes, filename: str = "") -> P
     else:
         image_from_bytes(body)
     dest_dir.mkdir(parents=True, exist_ok=True)
-    for old in dest_dir.glob(f"{stem}.*"):
+    for old in dest_dir.glob(f"{glob_escape(stem)}.*"):
         old.unlink()
     dest = dest_dir / f"{stem}{ext}"
     dest.write_bytes(body)
@@ -253,12 +362,13 @@ def build_download(ch: Chapter, lang: str, kind: str) -> tuple[Path, str]:
     from ..cli import _rendered_pages
     from ..targets import get_target
 
+    lang = check_lang(lang)
     fmt = "jpg" if kind == "zip-jpg" else "webp" if kind == "zip-webp" else "png"
     pages = _rendered_pages(ch, lang, fmt)
     if not pages:
         raise Comic69Error("No pages to download yet")
     proj = ch.project
-    base = f"{proj.id}{'-' + lang if lang != proj.language else ''}-ch{ch.dir.name}"
+    base = safe_filename(f"{proj.id}{'-' + lang if lang != proj.language else ''}-ch{ch.dir.name}")
     out_dir = proj.root / "publish"
     out_dir.mkdir(exist_ok=True)
     if kind == "cbz":
@@ -281,10 +391,17 @@ def build_download(ch: Chapter, lang: str, kind: str) -> tuple[Path, str]:
 def job_action(ws: Workspace, slug: str, number: float, action: str, prm: dict) -> Job:
     from ..cli import _rendered_pages
     from ..layout import render_chapter
+    from ..lettering import resolve_font
     from ..script import write_script
     from ..sources import generate_panels
     from ..targets import get_target
-    from ..translate import detect, glossary_for, translate_regions, translate_script, typeset
+    from ..translate import (
+        detect,
+        glossary_for,
+        translate_regions,
+        translate_script,
+        typeset,
+    )
 
     proj = ws.project(slug)
     ch = proj.chapter(number)
@@ -300,7 +417,7 @@ def job_action(ws: Workspace, slug: str, number: float, action: str, prm: dict) 
             return len(ch.pages())
         return run_job(f"Write script ch {number:g}", fn)
     if action == "render":
-        lang = prm.get("lang") or ch.language
+        lang = check_lang(prm.get("lang") or ch.language)
         def fn(log):
             if ch.data.get("kind") == "images":
                 return [str(p.relative_to(proj.root)) for p in _rendered_pages(ch, lang, "png")]
@@ -309,7 +426,7 @@ def job_action(ws: Workspace, slug: str, number: float, action: str, prm: dict) 
             return [str(p.relative_to(proj.root)) for p in paths]
         return run_job(f"Render ch {number:g} ({lang})", fn)
     if action == "translate_script":
-        to = prm["to"]
+        to = check_lang(prm["to"])
         def fn(log):
             log(f"Translating to {to}...")
             f = translate_script(ch, to, prov)
@@ -320,7 +437,7 @@ def job_action(ws: Workspace, slug: str, number: float, action: str, prm: dict) 
     if action == "translate_link":
         # the whole flow from one link: get the pages, find the balloons, translate, re-letter
         from ..fetch import fetch_pages
-        to = prm["to"]
+        to = check_lang(prm["to"])
         def fn(log):
             log("STEP 1/4 · Getting the comic pages from the link")
             meta: dict = {}
@@ -331,10 +448,9 @@ def job_action(ws: Workspace, slug: str, number: float, action: str, prm: dict) 
                 pr.save()
             fresh = ws.project(slug).chapter(number)
             fresh.data["kind"] = "images"
-            fresh.data["pages"] = []
-            add_pages(fresh, files, origin="url")
-            images = [fresh.panel_path(pn) for *_, pn in fresh.panels() if fresh.panel_path(pn)]
-            work, out = fresh.dir / "work" / to, fresh.out_dir(to)
+            add_pages(fresh, files, origin="url", replace=True)
+            images = [p for *_, pn in fresh.panels() if (p := panel_file(fresh, pn))]
+            work, out = fresh.work_dir(to), fresh.out_dir(to)
             if work.exists():
                 shutil.rmtree(work)
             log(f"STEP 2/4 · Finding and translating the speech balloons on {len(images)} page(s)")
@@ -346,14 +462,14 @@ def job_action(ws: Workspace, slug: str, number: float, action: str, prm: dict) 
             log("STEP 4/4 · Cleaning the balloons and writing the translation in")
             if out.exists():
                 shutil.rmtree(out)
-            typeset(work, out, (proj.data.get("fonts", {}) or {}).get(to), to, bool(proj.data.get("uppercase")), log=log)
+            typeset(work, out, resolve_font((proj.data.get("fonts", {}) or {}).get(to), proj.root), to, bool(proj.data.get("uppercase")), log=log)
             return to
         return run_job(f"Translate from link · ch {number:g} -> {to}", fn)
     if action == "translate_images":
-        to = prm["to"]
+        to = check_lang(prm["to"])
         def fn(log):
-            images = [ch.panel_path(pn) for *_, pn in ch.panels() if ch.panel_path(pn)]
-            work, out = ch.dir / "work" / to, ch.out_dir(to)
+            images = [p for *_, pn in ch.panels() if (p := panel_file(ch, pn))]
+            work, out = ch.work_dir(to), ch.out_dir(to)
             if not prm.get("typeset_only"):
                 detect(images, work, prm.get("detector") or "llm", prov, bool(prm.get("rtl")), log=log,
                        to=to, glossary=glossary_for(proj, to))
@@ -361,11 +477,11 @@ def job_action(ws: Workspace, slug: str, number: float, action: str, prm: dict) 
                 log(f"Translated {n} text region(s)")
             if out.exists():
                 shutil.rmtree(out)
-            typeset(work, out, (proj.data.get("fonts", {}) or {}).get(to), to, bool(proj.data.get("uppercase")), log=log)
+            typeset(work, out, resolve_font((proj.data.get("fonts", {}) or {}).get(to), proj.root), to, bool(proj.data.get("uppercase")), log=log)
             return to
         return run_job(f"Translate images ch {number:g} -> {to}", fn)
     if action == "publish":
-        lang = prm.get("lang") or ch.language
+        lang = check_lang(prm.get("lang") or ch.language)
         pub = proj.data.get("publish", {}) or {}
         target = prm.get("target") or pub.get("target") or "mangaters"
         def fn(log):
@@ -419,15 +535,17 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
             data = path.read_bytes()
             self.send_response(200)
             self.send_header("Content-Type", mimetypes.guess_type(name)[0] or "application/octet-stream")
-            self.send_header("Content-Disposition", f'attachment; filename="{name}"')
+            self.send_header("Content-Disposition", content_disposition(name))
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
 
         def body(self) -> bytes:
-            n = int(self.headers.get("Content-Length") or 0)
-            if n > 500 * 1024 * 1024:
-                raise Comic69Error("Upload too large (max 500 MB)")
+            n = int(self.headers.get("Content-Length") or 0)  # checked before anything is read
+            if n < 0:
+                raise Comic69Error("Bad Content-Length")
+            if n > MAX_UPLOAD:
+                raise Comic69Error(f"Upload too large (max {MAX_UPLOAD // 2**20} MB)")
             return self.rfile.read(n) if n else b""
 
         def jbody(self) -> dict:
@@ -441,8 +559,8 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
                 ok = False
                 if auth.startswith("Basic "):
                     try:
-                        given = base64.b64decode(auth[6:]).decode().split(":", 1)[-1]
-                        ok = hmac.compare_digest(given, password)
+                        given = base64.b64decode(auth[6:]).decode("utf-8").split(":", 1)[-1]
+                        ok = hmac.compare_digest(given.encode("utf-8"), password.encode("utf-8"))
                     except Exception:
                         ok = False
                 if not ok:
@@ -517,7 +635,14 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
                     env = ws.read_env()
                     return {k: ({"set": bool(os.environ.get(k))} if secret else {"value": env.get(k, "")}) for k, secret in SETTINGS.items()}
                 case ["settings"] if m == "PUT":
-                    ws.write_env({k: v for k, v in self.jbody().items() if isinstance(v, str)})
+                    upd = {k: v for k, v in self.jbody().items() if isinstance(v, str)}
+                    if not local_only:
+                        cur = ws.read_env()
+                        locked = sorted(k for k, v in upd.items() if runs_a_program(k) and one_line(v) != cur.get(k, ""))
+                        if locked:
+                            raise Comic69Error(f"{', '.join(locked)} can only be changed when comic69 runs on your own computer "
+                                               "(or in the server's own environment), not from the web.")
+                    ws.write_env(upd)
                     from ..providers import forget_tool_choice
                     forget_tool_choice()
                     return {"ok": True}
@@ -626,10 +751,16 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
                 case ["projects", slug, "chapters", num] if m == "PUT":
                     ch = ws.project(slug).chapter(float(num))
                     d = self.jbody()
-                    d["number"] = ch.data.get("number")
-                    ch.data = d
-                    ch.ensure_ids()
-                    ch.save()
+                    if not isinstance(d, dict):
+                        raise Comic69Error("The chapter must be a JSON object")
+                    with chapter_lock(ch):
+                        d["number"] = ch.data.get("number")
+                        ch.data = d
+                        ch.ensure_ids()
+                        for *_, pn in ch.panels():  # ids become file names, images are paths: both stay in the chapter
+                            check_id(str(pn.get("id")), "panel id")
+                            panel_file(ch, pn)
+                        ch.save()
                     return chapter_json(ch)
                 case ["projects", slug, "chapters", num] if m == "DELETE":
                     ch = ws.project(slug).chapter(float(num))
@@ -663,30 +794,36 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
                         return {"added": len(files)}
                     return {"job": run_job(f"Pages from link · Ch {ch.data.get('number')}", fn).id}
                 case ["projects", slug, "chapters", num, "panels", pid, "image"] if m == "POST":
+                    pid = check_id(pid, "panel id")
                     ch = ws.project(slug).chapter(float(num))
-                    ch.ensure_ids()
-                    panel = next((pn for *_, pn in ch.panels() if pn["id"] == pid), None)
-                    if panel is None:
-                        raise Comic69Error(f"No panel {pid}; save the script first")
                     ctype = self.headers.get("Content-Type", "")
                     if ctype.startswith("application/json"):
                         url = self.jbody()["url"]
-                        data, name, source = download(url), url.split("?")[0], "url"
-                        panel["origin"] = url
+                        data, name, source = download(url, public_only=not local_only), url.split("?")[0], "url"
                     else:
-                        data, name, source = self.body(), q.get("name", ""), "file"
-                    dest = save_upload(ch.dir / "panels", pid, data, name)
-                    panel["image"] = f"panels/{dest.name}"
-                    panel["source"] = source
-                    ch.save()
+                        url, (data, name, source) = None, (self.body(), q.get("name", ""), "file")
+                    with chapter_lock(ch):
+                        ch = reload_chapter(ch)
+                        ch.ensure_ids()
+                        panel = next((pn for *_, pn in ch.panels() if pn["id"] == pid), None)
+                        if panel is None:
+                            raise Comic69Error(f"No panel {pid}; save the script first")
+                        dest = save_upload(ch.dir / "panels", pid, data, name)
+                        panel["image"] = f"panels/{dest.name}"
+                        panel["source"] = source
+                        if url:
+                            panel["origin"] = url
+                        ch.save()
                     return chapter_json(ch)
                 case ["projects", slug, "chapters", num, "panels", pid, "image"] if m == "DELETE":
                     ch = ws.project(slug).chapter(float(num))
-                    for *_, pn in ch.panels():
-                        if pn["id"] == pid and pn.get("image"):
-                            (ch.dir / pn["image"]).unlink(missing_ok=True)
-                            pn.pop("image")
-                    ch.save()
+                    with chapter_lock(ch):
+                        ch = reload_chapter(ch)
+                        for *_, pn in ch.panels():
+                            if pn["id"] == pid and pn.get("image"):
+                                panel_file(ch, pn).unlink(missing_ok=True)  # refuses paths outside the chapter
+                                pn.pop("image")
+                        ch.save()
                     return chapter_json(ch)
                 case ["projects", slug, "chapters", num, "prompts"]:
                     from ..sources import build_prompt
@@ -694,17 +831,15 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
                     return {pn["id"]: build_prompt(ch, pn)[0] for *_, pn in ch.panels()}
                 case ["projects", slug, "chapters", num, "i18n", lang] if m == "GET":
                     ch = ws.project(slug).chapter(float(num))
-                    f = ch.i18n_file(lang)
+                    f = ch.i18n_file(check_lang(lang))
                     return {"lang": lang, "items": load_yaml(f) if f.exists() else {}}
                 case ["projects", slug, "chapters", num, "i18n", lang] if m == "PUT":
                     ch = ws.project(slug).chapter(float(num))
-                    if not re.fullmatch(r"[A-Za-z-]{2,8}", lang):
-                        raise Comic69Error("Bad language code")
-                    save_yaml(ch.i18n_file(lang), {k: v for k, v in self.jbody().items() if str(v).strip()})
+                    save_yaml(ch.i18n_file(check_lang(lang)), {k: v for k, v in self.jbody().items() if str(v).strip()})
                     return {"ok": True}
                 case ["projects", slug, "chapters", num, "regions", lang] if m == "GET":
                     ch = ws.project(slug).chapter(float(num))
-                    work = ch.dir / "work" / lang
+                    work = ch.work_dir(lang)
                     pages = []
                     if work.exists():
                         for f in sorted(work.glob("*.json")):
@@ -713,7 +848,7 @@ def make_handler(ws: Workspace, port: int, local_only: bool = True, password: st
                     return {"pages": pages}
                 case ["projects", slug, "chapters", num, "regions", lang] if m == "PUT":
                     ch = ws.project(slug).chapter(float(num))
-                    work = ch.dir / "work" / lang
+                    work = ch.work_dir(lang)
                     for pg in self.jbody()["pages"]:
                         f = safe_path(work, pg["file"])
                         d = json.loads(f.read_text(encoding="utf-8"))

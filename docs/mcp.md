@@ -27,7 +27,15 @@ the password:
 - Others: an HTTP (streamable) MCP server at `https://comic69.<you>.workers.dev/mcp` with the header `Authorization: Bearer <COMIC69_KEY>`.
 
 There the agent gives links or the images themselves (`uploads`) instead of file paths, and `export`
-returns a download link. To publish, set `MANGATERS_URL` and the `MANGATERS_API_KEY` secret on the Worker.
+returns a download link. Download links are signed and stop working after 24 hours (set `COMIC69_LINK_HOURS`
+in the container to change that). To publish, set `MANGATERS_URL` and the `MANGATERS_API_KEY` secret on the Worker.
+
+**The key in the address.** With `/mcp/<COMIC69_KEY>` the key is part of the URL, so it can end up wherever
+URLs are recorded: the app's connector settings, browser history, proxies, and Cloudflare's real-time logs
+(`wrangler tail`) and Tail Workers. `wrangler.jsonc` turns off Workers invocation logs (the per-request log
+that stores the URL), but treat a connector URL like a password: use the `Authorization` header wherever the
+app allows it, don't paste the URL in chats or screenshots, and if it leaks, change `COMIC69_KEY` (it can hold
+several keys separated by commas, so you can switch over without downtime).
 
 Set it up once (needs the Workers Paid plan, for Containers): create an R2 bucket named `comic69`, then in
 Workers & Pages import this repository with **Path** `cloud` and deploy command `npx wrangler deploy`, and add
@@ -95,6 +103,12 @@ Codex: `url = "https://<your-site>/api/mcp"` and `bearer_token_env_var = "MANGAT
 - "Write a 4-page comic about ... with comic69. Show me the script first."
 - "Publish chapter 1 of that comic to Mangaters." (the agent runs a dry run and asks first)
 
+## Publishing needs your OK
+
+`publish` (without `dry_run`) and `mangaters_update_comic` change what readers see, so comic69 refuses them
+unless the call has `confirmed: true`. The agent is told to run `publish` with `dry_run: true` first, show you
+what would be sent, and only send `confirmed: true` after you say yes in the chat.
+
 ## Tools
 
 | Tool | |
@@ -109,3 +123,7 @@ Codex: `url = "https://<your-site>/api/mcp"` and `bearer_token_env_var = "MANGAT
 
 On a server, `comic69 mcp --http --host 0.0.0.0 --port 6970` serves Streamable HTTP at `/mcp`
 (set `COMIC69_MCP_TOKEN`; agents send it as `Authorization: Bearer ...`). There, give links instead of file paths.
+
+`comic69 mcp --http` on this computer (127.0.0.1, no token) only answers requests whose `Host` is
+127.0.0.1, localhost or ::1, refuses any `Origin` other than those hosts (so web pages in your browser cannot
+use it), needs `Content-Type: application/json`, and takes at most 50 MB per request.

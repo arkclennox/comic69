@@ -75,7 +75,7 @@ def signed_in(name: str, exe: str) -> bool | None:
         return None if r is None else r.returncode == 0 and "not logged in" not in (r.stdout + r.stderr).lower()
     if name == "gemini-cli":
         home = Path.home() / ".gemini"
-        if (home / "oauth_creds.json").exists() or os.environ.get("GEMINI_API_KEY"):
+        if (home / "oauth_creds.json").exists():  # (comic69 does not pass its GEMINI_API_KEY to the CLI)
             return True
         return False if not (home / "settings.json").exists() else None
     if name == "opencode":
@@ -123,12 +123,31 @@ def _opencode_target() -> str:
     arch = "arm64" if m in ("arm64", "aarch64") else "x64"
     target = f"{os_name}-{arch}"
     if MAC and arch == "x64":
-        r = subprocess.run(["sysctl", "-n", "hw.optional.avx2_0"], capture_output=True, text=True)
-        if r.stdout.strip() != "1":
+        try:
+            r = subprocess.run(["sysctl", "-n", "hw.optional.avx2_0"], capture_output=True, text=True, timeout=10,
+                               stdin=subprocess.DEVNULL)
+            avx2 = r.stdout.strip() == "1"
+        except (OSError, subprocess.TimeoutExpired):
+            avx2 = False
+        if not avx2:
             target += "-baseline"
     if os_name == "linux" and Path("/etc/alpine-release").exists():
         target += "-musl"
     return target
+
+
+def check_integrity(data: bytes, integrity: str | None, what: str) -> None:
+    """Compare a download with the registry's Subresource Integrity string ("sha512-<base64>")."""
+    import base64
+    import hashlib
+
+    for item in (integrity or "").split():
+        algo, _, want = item.partition("-")
+        if algo == "sha512":
+            if base64.b64encode(hashlib.sha512(data).digest()).decode() != want:
+                raise Comic69Error(f"the {what} download does not match the registry's checksum; not installing it")
+            return
+    raise Comic69Error(f"the registry gave no sha512 checksum for {what}; not installing it")
 
 
 def install_opencode_direct(log) -> Path:
@@ -144,7 +163,8 @@ def install_opencode_direct(log) -> Path:
     version = (meta.get("optionalDependencies") or {}).get(pkg) or meta["version"]
     info = http("GET", f"https://registry.npmjs.org/{pkg.replace('/', '%2f')}/{version}", timeout=60).json()
     log(f"Downloading OpenCode {version} ({pkg})...")
-    data = http("GET", info["dist"]["tarball"], timeout=900).content
+    data = http("GET", info["dist"]["tarball"], timeout=900, max_bytes=600 * 1024 * 1024).content
+    check_integrity(data, (info.get("dist") or {}).get("integrity"), pkg)
     exe = "opencode.exe" if WINDOWS else "opencode"
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
         member = next((m for m in tar.getmembers() if m.isfile() and m.name.endswith("/bin/" + exe)), None)
@@ -191,8 +211,15 @@ def _install(name: str, log) -> str:
     else:
         raise Comic69Error(f"Unknown tool {name}")
     log("$ " + cmd)
-    shell = ["cmd", "/c", cmd] if WINDOWS else ["/bin/bash", "-lc", cmd]
-    r = subprocess.run(shell, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=900, encoding="utf-8", errors="replace")
+    # bash -c, not a login shell (which runs the person's profile scripts); PATH gets the folders where
+    # node/npm usually live instead, because comic69 started from the desktop has a short PATH.
+    from .agent_cli import _extra_dirs
+
+    run_env = dict(os.environ)
+    run_env["PATH"] = os.pathsep.join([*(str(d) for d in _extra_dirs()), run_env.get("PATH", "") or "/usr/bin:/bin"])
+    shell = ["cmd", "/c", cmd] if WINDOWS else ["/bin/bash", "-c", cmd]
+    r = subprocess.run(shell, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=900, encoding="utf-8",
+                       errors="replace", env=run_env)
     tail = clean_output((r.stdout or "") + "\n" + (r.stderr or ""))[-1500:]
     if tail.strip():
         log(tail)

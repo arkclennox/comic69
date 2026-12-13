@@ -224,7 +224,7 @@ def test_cloud_storage_survives_a_restart(tmp_path, monkeypatch):
     assert _json(_call(s1, "add_pages", comic=slug, chapter=1, uploads=up))["pages"] == 1
     s1.here.public = "https://site.example/api/comic69"
     out = _json(_call(s1, "export", comic=slug, chapter=1, **{"as": "zip"}))
-    assert out["download"].startswith("https://site.example/api/comic69/file/" + slug + "/") and "?sig=" in out["download"]
+    assert out["download"].startswith("https://site.example/api/comic69/file/" + slug + "/") and "?exp=" in out["download"] and "&sig=" in out["download"]
     s1.store.flush()
     assert any(k.endswith(".png") for k in store.objs) and f"{slug}/comic.yaml" in store.objs
 

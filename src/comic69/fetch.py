@@ -6,18 +6,17 @@ Only fetch comics you have the right to translate or republish.
 from __future__ import annotations
 
 import io
-import ipaddress
+import os
 import re
-import socket
+import time
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
-import requests
 from PIL import Image
 
-from .util import Comic69Error
+from .util import Comic69Error, check_public_url, download_deadline, fetch_url
 
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36 comic69"
 MAX_PAGES = 400
@@ -43,26 +42,28 @@ def normalize(url: str) -> str:
 
 
 def _check_public(url: str) -> None:
-    host = urlparse(url).hostname or ""
+    check_public_url(url)
+
+
+def max_total_bytes() -> int:
+    """All pages of one link together (COMIC69_MAX_FETCH_TOTAL_MB, default 1024 MB)."""
     try:
-        infos = socket.getaddrinfo(host, None)
-    except OSError as e:
-        raise Comic69Error(f"Can't reach {host}") from e
-    for info in infos:
-        ip = ipaddress.ip_address(info[4][0])
-        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
-            raise Comic69Error(f"{host} is a private address")
+        mb = float(os.environ.get("COMIC69_MAX_FETCH_TOTAL_MB") or 1024)
+    except ValueError:
+        mb = 1024
+    return int(mb * 1024 * 1024)
 
 
-def _get(url: str, referer: str | None, public_only: bool) -> requests.Response:
-    if public_only:
-        _check_public(url)
+def _get(url: str, referer: str | None, public_only: bool, deadline: float | None = None):
+    """Download one link (size and time capped; with public_only every redirect hop is checked too)."""
     headers = {"User-Agent": UA, "Accept": "text/html,image/avif,image/webp,image/*,*/*;q=0.8"}
     if referer:
         headers["Referer"] = referer
     try:
-        r = requests.get(url, headers=headers, timeout=60)
-    except requests.RequestException as e:
+        r = fetch_url(url, public_only=public_only, headers=headers, timeout=60, deadline=deadline)
+    except Comic69Error as e:
+        if str(e).startswith(("BLOCKED_ADDRESS", "TOO_LARGE", "TIMEOUT", "TOO_MANY_REDIRECTS", "Can't reach")):
+            raise
         raise Comic69Error(f"Couldn't open {url}: {e}") from e
     if r.status_code in (401, 403):
         raise Comic69Error(f"BLOCKED: {urlparse(url).hostname} refused the download ({r.status_code}).")
@@ -138,10 +139,10 @@ def _with_browser(url: str, start: int, log, public_only: bool, meta: dict | Non
         found = render_images(url, log, MIN_W, MIN_H, MAX_PAGES, meta=meta)
     except Comic69Error as e:
         log(f"  hidden browser not available: {e}")
-        raise no
+        raise Comic69Error(f"BROWSER_UNAVAILABLE: Could not start the hidden browser: {e}") from None
     except Exception as e:
         log(f"  hidden browser failed: {e}")
-        raise no
+        raise Comic69Error(f"BROWSER_UNAVAILABLE: The hidden browser failed: {e}") from None
     if not found:
         raise no
     return [(_name(u, start + i + 1), d) for i, (u, d) in enumerate(found)]
@@ -190,21 +191,40 @@ def fetch_pages(links: str | list[str], log=print, public_only: bool = False, me
             cands = images_in_page(r.text, r.url)[: MAX_PAGES * 2]
             log(f"  web page: {len(cands)} pictures, downloading...")
 
+            # the whole page of pictures shares one deadline and one size budget
+            until = time.monotonic() + max(download_deadline(), 60) * 4
+            budget = {"left": max_total_bytes()}
+
             def grab(u):
+                if budget["left"] <= 0:
+                    return u, None, "the chapter is over the total size limit"
                 try:
-                    return u, _get(u, r.url, public_only).content
-                except Comic69Error:
-                    return u, None
+                    d = _get(u, r.url, public_only, deadline=until).content
+                except Comic69Error as e:
+                    return u, None, str(e)
+                budget["left"] -= len(d)
+                return u, d, None
 
             with ThreadPoolExecutor(8) as pool:
                 got = list(pool.map(grab, cands))
-            kept = 0
-            for u, d in got:
+            if budget["left"] < 0:
+                raise Comic69Error(f"TOO_LARGE: the pictures on {url} are over {max_total_bytes() // (1024 * 1024)} MB in all")
+            kept, failed = 0, []
+            for u, d, err in got:
+                if err:
+                    failed.append((u, err))
+                    continue
                 size = d and _is_image(d)
                 if size and size[0] >= MIN_W and size[1] >= MIN_H:
                     pages.append((_name(u, len(pages) + 1), d))
                     kept += 1
             log(f"  kept {kept} comic pages (skipped small pictures such as icons)")
+            if failed:
+                log(f"  WARNING: {len(failed)} picture(s) could not be downloaded, so the chapter may have gaps:")
+                for u, err in failed[:20]:
+                    log(f"    {u} ({err})")
+                if len(failed) > 20:
+                    log(f"    ... and {len(failed) - 20} more")
             if not kept:
                 pages += _with_browser(url, len(pages), log, public_only, meta)
         else:

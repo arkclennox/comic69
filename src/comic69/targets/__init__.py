@@ -17,6 +17,7 @@ class Target(Protocol):
 
 
 _TARGETS: dict[str, Callable[[], Target]] = {}
+_loaded = False
 
 
 def register_target(name: str, factory: Callable[[], Target]) -> None:
@@ -24,8 +25,13 @@ def register_target(name: str, factory: Callable[[], Target]) -> None:
 
 
 def get_target(name: str) -> Target:
-    if not _TARGETS:
+    global _loaded
+    if not _loaded:  # also when a custom target was registered first: the built-in ones must still be there
+        _loaded = True
+        custom = dict(_TARGETS)
         from . import builtin  # noqa: F401
+
+        _TARGETS.update(custom)  # a target registered before this keeps its name
 
         for mod in filter(None, (os.environ.get("COMIC69_PLUGINS") or "").split(",")):
             importlib.import_module(mod.strip())
